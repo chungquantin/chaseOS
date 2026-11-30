@@ -1,0 +1,8 @@
+{
+  "template": "rover04.html",
+  "vo": "../vo-rover/scene04.mp3",
+  "lines": [
+    "substreams \u2014 the indexer",
+    "\u2192 clickhouse"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "template": "rover06.html",
+  "vo": "../vo-rover/scene06.mp3",
+  "lines": [
+    "blocks \u00b7 transactions \u00b7 assets",
+    "the onchain schema"
+  ]
+}

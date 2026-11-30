@@ -40,6 +40,24 @@ const ROGUE_CHAPTERS: VideoChapter[] = [
 const ROGUE_DURATION = 63.94;
 const ROGUE_SRC = "/video/rogue-film.mp4";
 
+// The Rover film: 10 scenes, 81s, steel-blue + amber refinery palette.
+// Chapters follow the VO clip lengths.
+const ROVER_CHAPTERS: VideoChapter[] = [
+  { at:  0.00, short: "Rover",   title: "Founding data engineer" },
+  { at:  7.28, short: "Rivers",  title: "Chains don't pause" },
+  { at: 17.28, short: "1 stream", title: "One stream, one shape" },
+  { at: 24.00, short: "Indexer", title: "Substreams → ClickHouse" },
+  { at: 30.96, short: "Rust",    title: "The ingestion layer" },
+  { at: 38.00, short: "Schema",  title: "Blocks · txs · assets" },
+  { at: 47.68, short: "DSL",     title: "A small language" },
+  { at: 56.24, short: "60TB",    title: "RDS → ClickHouse" },
+  { at: 62.00, short: "−80%",    title: "The bill, and Dagster" },
+  { at: 71.84, short: "Close",   title: "The refinery keeps running" },
+];
+const ROVER_DURATION = 81.49;
+const ROVER_SRC = "/video/rover-film.mp4";
+
+
 
 /** The film for a job, if it has one. */
 export default function FilmFor({ id, title, badge }: { id: ChapterId; title: string; badge?: ReactNode }) {
@@ -62,6 +80,17 @@ export default function FilmFor({ id, title, badge }: { id: ChapterId; title: st
         title={title}
         badge={badge}
         chapters={ROGUE_CHAPTERS}
+      />
+    );
+  }
+  if (id === "rover") {
+    return (
+      <VideoFilmPlayer
+        src={ROVER_SRC}
+        duration={ROVER_DURATION}
+        title={title}
+        badge={badge}
+        chapters={ROVER_CHAPTERS}
       />
     );
   }

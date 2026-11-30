@@ -1,0 +1,8 @@
+{
+  "template": "rover05.html",
+  "vo": "../vo-rover/scene05.mp3",
+  "lines": [
+    "rust ingestion",
+    "under a second"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "template": "rover07.html",
+  "vo": "../vo-rover/scene07.mp3",
+  "lines": [
+    "a small language",
+    "\u2192 clickhouse sql"
+  ]
+}

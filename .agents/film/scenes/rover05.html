@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:700;src:url(fonts/inter-700-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#080c12}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#080c12;font-family:'Inter',sans-serif}
+#c{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.cap{position:absolute;left:60px;width:1800px;top:880px;text-align:center;font:700 56px/1.1 'Inter';color:#fff21a;letter-spacing:.05em;
+  visibility:hidden;white-space:nowrap;
+  text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 -3px 0 #000,0 3px 0 #000,-3px 0 0 #000,3px 0 0 #000,0 4px 0 #000}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1920" data-height="1080">
+<canvas id="c" width="640" height="360"></canvas>
+<div class="cap" id="cap1"></div>
+<div class="cap" id="cap2"></div>
+<audio id="vo" src="vo.mp3" data-start="0" data-duration="__DURATION__" data-track-index="0" data-volume="1"></audio>
+<script type="module">
+import * as THREE from "three";
+
+// Rover scene 5 — Rust ingestion. Rust gear stamps decode raw blocks on a
+// fast belt; each block turns from grey to amber and lands "TYPED".
+const SPEC = __SPEC__;
+const RW = 640, RH = 360, DUR = Number(document.getElementById('root').dataset.duration);
+document.getElementById('cap1').textContent = SPEC.lines[0] || '';
+document.getElementById('cap2').textContent = SPEC.lines[1] || '';
+let seed = 52005;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, k) => a + (b - a) * k;
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
+renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
+const scene = new THREE.Scene();
+const FOG = 0x080c12; scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.Fog(FOG, 9, 26);
+const camera = new THREE.PerspectiveCamera(42, RW / RH, 0.05, 60);
+
+const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
+function ps1(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (gl_Position.w > 0.0) { vec2 sn = vec2(${SNX}, ${SNY});
+        gl_Position.xy = floor(gl_Position.xy / gl_Position.w * sn + 0.5) / sn * gl_Position.w; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      { const float BY[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+        ivec2 q = ivec2(mod(gl_FragCoord.xy, 4.0));
+        float th = (BY[q.x + q.y * 4] + 0.5) / 16.0 - 0.5;
+        gl_FragColor.rgb = clamp(floor(gl_FragColor.rgb * 31.0 + th + 0.5) / 31.0, 0.0, 1.0); }`);
+  };
+  m.customProgramCacheKey = () => 'ps1';
+  return m;
+}
+const lam = (o) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)));
+const basic = (o) => ps1(new THREE.MeshBasicMaterial(o));
+function tex(w, h, draw) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; draw(g, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  return t;
+}
+
+scene.add(new THREE.AmbientLight(0x2c3444, 0.7));
+const key = new THREE.DirectionalLight(0xffd79a, 0.85); key.position.set(-6, 9, 6); scene.add(key);
+const rim = new THREE.DirectionalLight(0x4a7a9c, 0.45); rim.position.set(6, 3, -6); scene.add(rim);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), lam({ color: 0x0a0e14 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+// conveyor belt with a rust-gear decoder gantry mid-way
+const belt = new THREE.Mesh(new THREE.BoxGeometry(16, 0.14, 1.5), lam({ color: 0x141c26 }));
+belt.position.set(0, 0.9, 0); scene.add(belt);
+for (let i = 0; i < 6; i++) {
+  const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.4, 10), lam({ color: 0x1c2836 }));
+  roller.rotation.x = Math.PI / 2;
+  roller.position.set(-7 + i * 2.8, 0.9, 0);
+  scene.add(roller);
+}
+// gantry
+const gantry = new THREE.Group();
+const post1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.4, 0.2), lam({ color: 0x223040 }));
+post1.position.set(-0.9, 2.6, 0); gantry.add(post1);
+const post2 = post1.clone(); post2.position.x = 0.9; gantry.add(post2);
+const bridge = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.24, 0.5), lam({ color: 0x223040 }));
+bridge.position.y = 4.2; gantry.add(bridge);
+const gearMat = basic({ color: 0xc98a3c });
+const gear1 = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.1, 6, 12), gearMat);
+gear1.position.set(-0.4, 3.1, 0); gantry.add(gear1);
+const gear2 = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.09, 6, 10), gearMat);
+gear2.position.set(0.45, 3.2, 0); gantry.add(gear2);
+scene.add(gantry);
+
+// blocks on the belt; each flips from grey to amber under the gantry
+const BLK = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+const grey = lam({ color: 0x2c3a48 });
+const amber = lam({ color: 0xe8b45c });
+const blocks = [];
+for (let i = 0; i < 12; i++) {
+  const m = new THREE.Mesh(BLK, grey);
+  scene.add(m); blocks.push({ m, off: i * 0.42 });
+}
+
+// a big "RUST" gear badge on the gantry
+const rustBadge = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.56), (() => {
+  const t = tex(256, 96, (g, w, h) => {
+    g.fillStyle = '#1a1408'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#e8b45c'; g.lineWidth = 5; g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = '#ffd89a'; g.font = 'bold 48px "Courier New", monospace'; g.textAlign = 'center';
+    g.fillText('RUST', w / 2, 62);
+  });
+  return lam({ map: t, transparent: true });
+})());
+rustBadge.position.set(0, 3.65, 0.3);
+scene.add(rustBadge);
+
+const cap1 = document.getElementById('cap1');
+const cap2 = document.getElementById('cap2');
+
+function renderAt(t) {
+  t = Math.max(0, Math.min(t, DUR - 0.001));
+  const k = smooth(0, DUR, t);
+  camera.position.set(lerp(1.4, 0.3, k), lerp(2.8, 2.3, k), lerp(7.4, 6.2, k));
+  camera.lookAt(0, 1.4, 0);
+  gear1.rotation.z = t * 2.2; gear2.rotation.z = -t * 3.1;
+  blocks.forEach((b) => {
+    const u = ((t + b.off) / 1.15) % 1;
+    const x = lerp(-7.5, 7.5, u);
+    b.m.position.set(x, 1.16, 0);
+    b.m.rotation.x = t * 1.2 + b.off * 4;
+    // colour flips right under the gantry (x near 0)
+    b.m.material = x > -0.55 && u > 0.42 ? amber : grey;
+  });
+  camera.updateMatrixWorld();
+  renderer.render(scene, camera);
+  cap1.style.visibility = (t >= 0.3 && t < DUR - 0.2) ? 'visible' : 'hidden';
+}
+window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
+renderAt(window.__hfThreeTime || 0);
+</script>
+</div>
+</body></html>

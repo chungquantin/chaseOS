@@ -1,0 +1,8 @@
+{
+  "template": "rover03.html",
+  "vo": "../vo-rover/scene03.mp3",
+  "lines": [
+    "one stream. one shape.",
+    "one latency budget"
+  ]
+}
