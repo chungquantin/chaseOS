@@ -37,8 +37,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
 renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
 const scene = new THREE.Scene();
-const FOG = 0x080c12; scene.background = new THREE.Color(FOG);
-scene.fog = new THREE.Fog(FOG, 10, 34);
+const FOG = 0x182433; scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.Fog(FOG, 12, 46);
 const camera = new THREE.PerspectiveCamera(42, RW / RH, 0.05, 70);
 
 const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
@@ -67,18 +67,18 @@ function tex(w, h, draw) {
 }
 function labelTex(text, color) {
   return tex(256, 80, (g, w, h) => {
-    g.fillStyle = '#0c1218'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1a2634'; g.fillRect(0, 0, w, h);
     g.strokeStyle = color; g.lineWidth = 5; g.strokeRect(3, 3, w - 6, h - 6);
     g.fillStyle = color; g.font = 'bold 40px "Courier New", monospace'; g.textAlign = 'center';
     g.fillText(text, w / 2, 56);
   });
 }
 
-scene.add(new THREE.AmbientLight(0x2c3444, 0.7));
-const key = new THREE.DirectionalLight(0xffd79a, 0.8); key.position.set(-6, 9, 6); scene.add(key);
-const rim = new THREE.DirectionalLight(0x4a7a9c, 0.5); rim.position.set(6, 3, -6); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xbfd0e4, 0x35465c, 1.05), new THREE.AmbientLight(0x9fb2c8, 1.0));
+const key = new THREE.DirectionalLight(0xffe3b8, 1.25); key.position.set(-6, 9, 6); scene.add(key);
+const rim = new THREE.DirectionalLight(0x7ab0d8, 0.65); rim.position.set(6, 3, -6); scene.add(rim);
 
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), lam({ color: 0x0a0e14 }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), lam({ color: 0x27354a }));
 floor.rotation.x = -Math.PI / 2; scene.add(floor);
 
 // labels: BASE left, ETHEREUM right

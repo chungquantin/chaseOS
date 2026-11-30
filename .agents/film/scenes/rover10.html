@@ -36,8 +36,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
 renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
 const scene = new THREE.Scene();
-const FOG = 0x080c12; scene.background = new THREE.Color(FOG);
-scene.fog = new THREE.Fog(FOG, 8, 26);
+const FOG = 0x182433; scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.Fog(FOG, 12, 38);
 const camera = new THREE.PerspectiveCamera(42, RW / RH, 0.05, 60);
 
 const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
@@ -65,11 +65,11 @@ function tex(w, h, draw) {
   return t;
 }
 
-scene.add(new THREE.AmbientLight(0x2c3444, 0.7));
-const key = new THREE.DirectionalLight(0xffd79a, 0.85); key.position.set(-6, 9, 6); scene.add(key);
-const rim = new THREE.DirectionalLight(0x4a7a9c, 0.45); rim.position.set(6, 3, -6); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xbfd0e4, 0x35465c, 1.05), new THREE.AmbientLight(0x9fb2c8, 1.0));
+const key = new THREE.DirectionalLight(0xffe3b8, 1.3); key.position.set(-6, 9, 6); scene.add(key);
+const rim = new THREE.DirectionalLight(0x7ab0d8, 0.6); rim.position.set(6, 3, -6); scene.add(rim);
 
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), lam({ color: 0x0a0e14 }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), lam({ color: 0x27354a }));
 floor.rotation.x = -Math.PI / 2; scene.add(floor);
 
 // the glass pipe down the middle
@@ -87,7 +87,7 @@ for (const cx of [-5, -1.7, 1.7, 5]) {
 
 // blocks flowing through, grey → amber halfway
 const BLK = new THREE.BoxGeometry(0.55, 0.55, 0.55);
-const grey = lam({ color: 0x2c3a48 });
+const grey = lam({ color: 0x4a6180 });
 const amber = lam({ color: 0xe8b45c });
 const blocks = [];
 for (let i = 0; i < 12; i++) {
@@ -98,11 +98,11 @@ for (let i = 0; i < 12; i++) {
 // plaque
 function plaqueTex() {
   return tex(512, 224, (g, w, h) => {
-    g.fillStyle = '#0e1520'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#22303f'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#c98a3c'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16);
     g.fillStyle = '#e8b45c'; g.font = 'bold 96px "Courier New", monospace'; g.textAlign = 'center';
     g.fillText('ROVER', w / 2, 112);
-    g.fillStyle = '#8a96a5'; g.font = 'bold 32px "Courier New", monospace';
+    g.fillStyle = '#b9c6d4'; g.font = 'bold 32px "Courier New", monospace';
     g.fillText('2025 · 2026', w / 2, 170);
     g.fillStyle = '#7fe3b6'; g.font = 'bold 26px "Courier New", monospace';
     g.fillText('NEXT · ARCHITECT', w / 2, 204);

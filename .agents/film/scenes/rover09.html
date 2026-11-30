@@ -36,8 +36,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
 renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
 const scene = new THREE.Scene();
-const FOG = 0x080c12; scene.background = new THREE.Color(FOG);
-scene.fog = new THREE.Fog(FOG, 8, 26);
+const FOG = 0x182433; scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.Fog(FOG, 12, 38);
 const camera = new THREE.PerspectiveCamera(42, RW / RH, 0.05, 60);
 
 const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
@@ -66,8 +66,8 @@ function tex(w, h, draw) {
 }
 
 scene.add(new THREE.AmbientLight(0x2c3444, 0.75));
-const key = new THREE.DirectionalLight(0xfff0cf, 0.9); key.position.set(-4, 7, 4); scene.add(key);
-const rim = new THREE.DirectionalLight(0x4a7a9c, 0.4); rim.position.set(5, 2, -5); scene.add(rim);
+const key = new THREE.DirectionalLight(0xfff0cf, 1.25); key.position.set(-4, 7, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x7ab0d8, 0.55); rim.position.set(5, 2, -5); scene.add(rim);
 
 // The invoice pane
 function invoiceTex(p) {
@@ -75,9 +75,9 @@ function invoiceTex(p) {
     g.fillStyle = '#f2ecd8'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#26303c'; g.font = 'bold 40px "Courier New", monospace';
     g.fillText('INFRA · ANNUAL', 36, 58);
-    g.fillStyle = '#8a96a5'; g.fillRect(36, 76, w - 72, 3);
+    g.fillStyle = '#b9c6d4'; g.fillRect(36, 76, w - 72, 3);
     // old number
-    g.fillStyle = '#8a96a5'; g.font = 'bold 30px "Courier New", monospace';
+    g.fillStyle = '#b9c6d4'; g.font = 'bold 30px "Courier New", monospace';
     g.fillText('RDS + FANS     $2,400,000', 36, 130);
     // new number drops with p and turns amber
     const val = Math.round(lerp(2400000, 480000, p));
@@ -91,7 +91,7 @@ function invoiceTex(p) {
       g.fillStyle = '#c9563c'; g.font = 'bold 54px "Courier New", monospace';
       g.fillText('−80%', 84, 312);
     }
-    g.fillStyle = '#8a96a5'; g.font = 'bold 26px "Courier New", monospace';
+    g.fillStyle = '#b9c6d4'; g.font = 'bold 26px "Courier New", monospace';
     g.fillText('$480,000 / yr saved', 36, 375);
   });
 }
@@ -101,7 +101,7 @@ invoice.position.set(-1.5, 2.9, 0); invoice.rotation.y = 0.08; scene.add(invoice
 // Dagster gauge on the right: FAILS −40%
 function gaugeTex(p) {
   return tex(288, 300, (g, w, h) => {
-    g.fillStyle = '#0e1520'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#22303f'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#c98a3c'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8);
     g.fillStyle = '#e8b45c'; g.font = 'bold 30px "Courier New", monospace'; g.textAlign = 'center';
     g.fillText('DAGSTER', w / 2, 52);
@@ -112,7 +112,7 @@ function gaugeTex(p) {
     g.beginPath(); g.arc(w / 2, 160, 70, Math.PI * 0.8, Math.PI * 0.8 + (Math.PI * 1.4) * p); g.stroke();
     g.fillStyle = '#ffd89a'; g.font = 'bold 44px "Courier New", monospace';
     g.fillText('−' + Math.round(40 * p) + '%', w / 2, 176);
-    g.fillStyle = '#8a96a5'; g.font = 'bold 24px "Courier New", monospace';
+    g.fillStyle = '#b9c6d4'; g.font = 'bold 24px "Courier New", monospace';
     g.fillText('failed deploys', w / 2, 244);
   });
 }
