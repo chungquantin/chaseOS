@@ -46,3 +46,6 @@ next-env.d.ts
 .agents/film/scenes/*.mp4
 .agents/film/scenes/*.sheet.jpg
 .agents/film/scenes/concat.txt
+.agents/film/scenes/rogue*.mp4
+.agents/film/scenes/rogue*.sheet.jpg
+.agents/film/scenes/concat-rogue.txt

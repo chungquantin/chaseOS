@@ -1,0 +1,8 @@
+{
+  "template": "rogue02.html",
+  "vo": "../vo-rogue/scene02.mp3",
+  "lines": [
+    "the sdk",
+    "runtime. tooling. docs."
+  ]
+}

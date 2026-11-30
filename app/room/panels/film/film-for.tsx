@@ -25,6 +25,22 @@ const ARCHITECT_SCENES: VideoChapter[] = [
 const ARCHITECT_DURATION = 116.87;
 const ARCHITECT_SRC = "/video/architect-film.mp4";
 
+// The R0GUE film: 8 scenes, 64s, brass-orerry palette. Chapters follow the
+// VO clip lengths.
+const ROGUE_CHAPTERS: VideoChapter[] = [
+  { at:  0.00, short: "R0GUE",   title: "Joining R0GUE" },
+  { at:  4.64, short: "SDK",     title: "The Polkadot SDK" },
+  { at: 12.96, short: "Modules", title: "Runtime modules" },
+  { at: 21.92, short: "ink!",    title: "ink! smart contracts" },
+  { at: 29.92, short: "Weights", title: "Benchmarks & weights" },
+  { at: 40.48, short: "XCM",     title: "XCM messaging" },
+  { at: 49.28, short: "Pop",     title: "Pop CLI, open source" },
+  { at: 56.96, short: "Close",   title: "A year of that" },
+];
+const ROGUE_DURATION = 63.94;
+const ROGUE_SRC = "/video/rogue-film.mp4";
+
+
 /** The film for a job, if it has one. */
 export default function FilmFor({ id, title, badge }: { id: ChapterId; title: string; badge?: ReactNode }) {
   if (id === "architect") {
@@ -35,6 +51,17 @@ export default function FilmFor({ id, title, badge }: { id: ChapterId; title: st
         title={title}
         badge={badge}
         chapters={ARCHITECT_SCENES}
+      />
+    );
+  }
+  if (id === "rogue") {
+    return (
+      <VideoFilmPlayer
+        src={ROGUE_SRC}
+        duration={ROGUE_DURATION}
+        title={title}
+        badge={badge}
+        chapters={ROGUE_CHAPTERS}
       />
     );
   }

@@ -1,0 +1,7 @@
+{
+  "template": "rogue04.html",
+  "vo": "../vo-rogue/scene04.mp3",
+  "lines": [
+    "ink! \u2014 smart contracts in rust"
+  ]
+}

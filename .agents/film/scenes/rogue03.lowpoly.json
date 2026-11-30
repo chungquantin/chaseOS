@@ -1,0 +1,8 @@
+{
+  "template": "rogue03.html",
+  "vo": "../vo-rogue/scene03.mp3",
+  "lines": [
+    "runtime modules",
+    "right, every single block"
+  ]
+}
