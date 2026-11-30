@@ -25,6 +25,38 @@ export function LogoTile({ org, size = 40, name }: { org: Chapter["org"]; size?:
 }
 
 /**
+ * A short wobbly ink stroke drawn as SVG, used between flow boxes. Vertical in
+ * the narrow column, a lazy rightward swoop when the flow runs across. The
+ * stroke has a wobble via a slight path curve and a rounded, slightly thicker
+ * marker-style cap.
+ */
+function InkLink({ horizontal }: { horizontal: boolean }) {
+  return (
+    <span className={`flow-link relative shrink-0 ${horizontal ? "flow-link--h" : ""}`} aria-hidden>
+      <svg viewBox="0 0 24 40" className="flow-link-svg" preserveAspectRatio="none">
+        {/* wobbly stroke — two passes so it looks double-inked */}
+        <path
+          className="flow-link-path"
+          d={horizontal ? "M1 20 C 6 17, 11 23, 16 19 S 21 21, 22.5 20" : "M12 1 C 9 6, 15 11, 11 16 S 13 21, 12 22.5"}
+        />
+        <path
+          className="flow-link-path flow-link-path--2"
+          style={{ animationDelay: "0.8s" }}
+          d={horizontal ? "M1 20 C 6 17, 11 23, 16 19 S 21 21, 22.5 20" : "M12 1 C 9 6, 15 11, 11 16 S 13 21, 12 22.5"}
+        />
+        {/* hand arrowhead */}
+        <path
+          className="flow-link-head"
+          d={horizontal ? "M22.5 20 L17.4 16.8 M22.5 20 L17.6 23.2" : "M12 22.5 L8.6 17.4 M12 22.5 L15.2 17.6"}
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="flow-packet absolute rounded-full" aria-hidden />
+    </span>
+  );
+}
+
+/**
  * "What I built", drawn by hand on the page: wonky boxes joined by inked
  * arrows. The flow runs down the page when its column is narrow and across
  * when there is room, decided by the container rather than the viewport.
@@ -37,16 +69,14 @@ export function BuildFlow({ built, color, also }: { built: NonNullable<Chapter["
       <div className="build-flow-track mt-3">
         {built.flow.map((node, i) => (
           <Fragment key={node.label}>
-            {i > 0 && (
-              <span className="flow-link relative shrink-0" aria-hidden>
-                <span className="flow-link-line absolute inset-0 rounded-full bg-[#2a1f14]/60" />
-                <span className="flow-link-head absolute" />
-                <span className="flow-packet absolute rounded-full" style={{ background: color, animationDelay: `${i * 0.25}s` }} />
-              </span>
-            )}
+            {i > 0 && <InkLink horizontal={false} />}
             <motion.div
-              className="hand-box build-node min-w-0 bg-[#fff6c9]/45 px-2.5 py-1.5 text-center"
-              style={{ rotate: `${((i * 37) % 5) - 2}deg` }}
+              className="hand-box build-node min-w-0 px-2.5 py-1.5 text-center"
+              style={{
+                rotate: `${((i * 53) % 7) - 3}deg`,
+                background: "rgba(255, 246, 201, 0.45)",
+                ["--ink" as string]: color,
+              }}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 + i * 0.08 }}

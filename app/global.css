@@ -786,17 +786,22 @@ table {
 }
 
 /* ---------------------------------------------------- build-flow packets */
+@keyframes flow-y {
+  from { transform: translateY(-6px); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  to { transform: translateY(18px); opacity: 0; }
+}
 @keyframes flow-x {
   from { transform: translateX(-6px); opacity: 0; }
   20% { opacity: 1; }
   80% { opacity: 1; }
   to { transform: translateX(26px); opacity: 0; }
 }
-@keyframes flow-y {
-  from { transform: translateY(-6px); opacity: 0; }
-  20% { opacity: 1; }
-  80% { opacity: 1; }
-  to { transform: translateY(18px); opacity: 0; }
+/* hand-drawn ink stroke between flow boxes: draws in when the sheet mounts */
+@keyframes ink-draw {
+  from { stroke-dashoffset: 34; }
+  to { stroke-dashoffset: 0; }
 }
 /* the flow is laid out by its own width: stacked in a narrow column, across
    when the sheet gives it room */
@@ -814,23 +819,41 @@ table {
 }
 .flow-link {
   width: 2px;
-  height: 24px;
+  height: 34px;
   margin: 0 auto;
 }
+.flow-link-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.flow-link-path {
+  fill: none;
+  stroke: rgba(42, 31, 20, 0.72);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 34;
+  stroke-dashoffset: 0;
+  animation: ink-draw 0.5s ease-out both;
+}
+.flow-link-path--2 {
+  opacity: 0.35;
+  stroke-width: 1;
+}
 .flow-link-head {
-  left: -3px;
-  bottom: -1px;
-  width: 0;
-  height: 0;
-  border-style: solid;
-  border-width: 6px 4px 0;
-  border-color: rgba(42, 31, 20, 0.6) transparent transparent;
+  fill: none;
+  stroke: rgba(42, 31, 20, 0.72);
+  stroke-width: 1.6;
+  stroke-dasharray: 10;
+  animation: ink-draw 0.3s ease-out 0.4s both;
 }
 .flow-packet {
   left: -2px;
-  top: 0;
+  top: 8px;
   width: 6px;
   height: 6px;
+  background: var(--ink, #f0a04b);
   animation: flow-y 1.4s linear infinite;
 }
 @container (min-width: 540px) {
@@ -839,20 +862,16 @@ table {
     align-items: center;
   }
   .flow-link {
-    width: 24px;
+    width: 26px;
     height: 2px;
     margin: 0;
   }
-  .flow-link-head {
-    left: auto;
-    right: -1px;
-    top: -3px;
-    bottom: auto;
-    border-width: 4px 0 4px 6px;
-    border-color: transparent transparent transparent rgba(42, 31, 20, 0.6);
+  .flow-link-svg {
+    width: 100%;
+    height: 100%;
   }
   .flow-packet {
-    left: 0;
+    left: 2px;
     top: -2px;
     animation-name: flow-x;
   }
