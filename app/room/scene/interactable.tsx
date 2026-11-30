@@ -17,11 +17,12 @@ import { C } from "./materials";
 export function Interactable({ id, children }: { id: TargetId; children: ReactNode }) {
   const it = ALL_INTERACTABLES.find((i) => i.id === id)!;
   const nearby = useRoom((s) => s.nearby === id);
+  const panelOpen = useRoom((s) => !!s.active);
   const [hovered, setHovered] = useState(false);
   const marker = useRef<Group>(null);
   const ring = useRef<Mesh>(null);
-  const lit = hovered || nearby;
-  useCursor(hovered);
+  const lit = (hovered || nearby) && !panelOpen;
+  useCursor(hovered && !panelOpen);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
@@ -58,7 +59,14 @@ export function Interactable({ id, children }: { id: TargetId; children: ReactNo
         </mesh>
         {lit && (
           <Html center position={[0, 0.3, 0]} style={{ pointerEvents: "none" }} zIndexRange={[20, 0]}>
-            <span className="whitespace-nowrap rounded-full border border-white/10 bg-[#0f1430]/80 px-3 py-1 text-[13px] text-[#f3e6d0] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.7),inset_0_-8px_16px_-12px_rgba(255,194,125,0.6)] backdrop-blur-md" style={{ fontFamily: "var(--font-display), Georgia, serif" }}>
+            <span
+              className="font-marker relative inline-block whitespace-nowrap rounded-[6px] bg-[#fff7df] px-3 py-1 text-[14px] text-[#2a1f14] shadow-[0_6px_14px_-6px_rgba(60,35,10,0.55),inset_0_-2px_0_rgba(90,55,20,0.18)]"
+              style={{ transform: "rotate(-1.4deg)" }}
+            >
+              <span
+                className="absolute -top-[6px] left-1/2 h-[10px] w-[42px] -translate-x-1/2 rotate-[-4deg] bg-[#ffd89a]/85"
+                aria-hidden
+              />
               {it.label}
             </span>
           </Html>
