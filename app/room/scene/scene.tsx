@@ -46,10 +46,11 @@ function CameraRig() {
   const baseZoom = useRef(50);
   useEffect(() => {
     // Room is ~15 units wide and ~12 tall on screen at this angle. On
-    // portrait screens, crop the sides and lean on the follow cam instead.
+    // portrait screens, zoom to the room's footprint itself (width/15) and
+    // let the bottom crop onto the street — the play space always fits.
     const portrait = size.width < size.height;
     baseZoom.current = portrait
-      ? Math.min(size.width / 15, size.height / 20)
+      ? Math.min(size.width / 13.5, size.height / 26)
       : Math.min(size.width / 26, size.height / 19);
   }, [size]);
 
@@ -65,7 +66,9 @@ function CameraRig() {
     const wantAngle = intro && !reduceMotion.current ? 0.32 + Math.sin(clock.elapsedTime * 0.35) * 0.12 : 0;
     if (intro) {
       want.current.set(0, 0.9, 0);
-      zoom = baseZoom.current * 0.68;
+      // the establishing shot pulls back — but on phones that reveals the
+      // fogged-out street south of the block, so stay near the room fit
+      zoom = baseZoom.current * (size.width < size.height ? 0.92 : 0.68);
     } else if (closeUp) {
       want.current.set(...closeUp.at);
       zoom = Math.min(size.width / closeUp.extent, size.height / (closeUp.extent * 0.75));
@@ -252,7 +255,7 @@ export default function Scene() {
       <CameraRig />
       <ZoomInput />
       <Lighting mood={mood} />
-      <fog attach="fog" args={[mood === "night" ? "#0a0f22" : "#c99579", 30, 62]} />
+      <fog attach="fog" args={[mood === "night" ? "#0a0f22" : "#c99579", 34, 84]} />
 
       {/* everything textured waits for the PBR maps; the loading screen covers it */}
       <Suspense fallback={null}>

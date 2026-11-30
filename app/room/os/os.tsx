@@ -140,12 +140,14 @@ function Login({ onLogin }: { onLogin: () => void }) {
         </p>
       </div>
       <div className="relative mb-[12%] mt-auto flex flex-col items-center">
-        <img src={mascot.hello} alt="" className="size-24 rounded-[22%] object-cover shadow-lg" />
-        <p className="font-display mt-3 text-[20px]">{idCard.name}</p>
+        <span className="sticker inline-block -rotate-3">
+          <img src={mascot.hello} alt="" className="size-24 rounded-[22%] object-cover" />
+        </span>
+        <p className="font-marker mt-3 text-[20px] text-[#2a1f14] drop-shadow-[0_1px_0_rgba(255,246,224,0.5)]">{idCard.name}</p>
         <button onClick={onLogin} autoFocus className="lamp-btn mt-4 px-6 py-2 text-[14px]">
           Log in
         </button>
-        <p className="mt-2 text-[12px] opacity-60">No password. Press Enter.</p>
+        <p className="font-hand mt-2 text-[12px] opacity-70">No password. Press Enter.</p>
       </div>
     </motion.div>
   );
@@ -163,7 +165,7 @@ function MenuBar({ focused, compact, onShutDown }: { focused: AppDef | null; com
   const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   return (
     <div
-      className="absolute inset-x-0 top-0 z-[500] flex items-center justify-between gap-3 bg-[rgba(18,16,38,0.5)] pl-2 pr-2 text-[13px] text-white backdrop-blur-xl sm:pr-3"
+      className="nb-grid absolute inset-x-0 top-0 z-[500] flex items-center justify-between gap-3 bg-[linear-gradient(180deg,#efe3bd,#e2d3a4)] pl-2 pr-2 text-[13px] text-[#4a3520] sm:pr-3"
       style={{ height: MENU_H }}
     >
       <div className="relative flex min-w-0 items-center gap-3">
@@ -171,7 +173,7 @@ function MenuBar({ focused, compact, onShutDown }: { focused: AppDef | null; com
           onClick={() => setMenu((m) => !m)}
           aria-label="RoomOS menu"
           aria-expanded={menu}
-          className="grid h-6 w-7 shrink-0 place-items-center rounded hover:bg-white/15"
+          className="grid h-6 w-7 shrink-0 place-items-center rounded hover:bg-[#4a3520]/10"
         >
           <Mark size={17} />
         </button>
@@ -183,13 +185,13 @@ function MenuBar({ focused, compact, onShutDown }: { focused: AppDef | null; com
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.12 }}
-              className="absolute left-0 top-7 w-60 rounded-xl border border-white/10 bg-[rgba(30,28,56,0.94)] p-1.5 shadow-2xl backdrop-blur-xl"
+              className="nb-page absolute left-0 top-7 w-60 !rounded-xl p-1.5 shadow-2xl"
               onMouseLeave={() => setMenu(false)}
             >
-              <p className="px-2.5 py-1.5 text-[12px] opacity-60">RoomOS 1.0 on {idCard.name}’s desk</p>
+              <p className="font-hand-sc px-2.5 py-1.5 text-[12px] opacity-70">RoomOS 1.0 on {idCard.name}'s desk</p>
               <button
                 onClick={onShutDown}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[#ffc27d] hover:text-[#2a1606]"
+                className="font-hand flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[#ffc27d] hover:text-[#2a1606]"
               >
                 <Power size={14} /> Step away from the computer
               </button>
@@ -204,7 +206,7 @@ function MenuBar({ focused, compact, onShutDown }: { focused: AppDef | null; com
           {compact ? time : `${now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}  ${time}`}
         </span>
         {compact && (
-          <button onClick={onShutDown} aria-label="Step away from the computer" className="grid size-6 place-items-center rounded-full bg-white/15">
+          <button onClick={onShutDown} aria-label="Step away from the computer" className="grid size-6 place-items-center rounded-full bg-[#4a3520]/12 hover:bg-[#4a3520]/20">
             <X size={13} />
           </button>
         )}
@@ -254,12 +256,12 @@ function DockIcon({
       >
         <Icon className="h-[46%] w-[46%] drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)]" strokeWidth={1.9} />
         {!compact && (
-          <span className="pointer-events-none absolute -top-8 whitespace-nowrap rounded-md bg-[rgba(30,28,56,0.92)] px-2 py-0.5 text-[12px] opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+          <span className="load-scrap font-hand pointer-events-none absolute -top-8 whitespace-nowrap bg-[#f6ecd4] px-2 py-0.5 text-[12px] text-[#4a3520] opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
             {app.name}
           </span>
         )}
       </motion.button>
-      <span className={`mt-[3px] size-1 rounded-full bg-white/85 transition-opacity ${running ? "opacity-100" : "opacity-0"}`} />
+      <span className={`mt-[3px] size-1 rounded-full bg-[#7a5a28] transition-opacity ${running ? "opacity-100" : "opacity-0"}`} />
     </div>
   );
 }
@@ -269,7 +271,7 @@ function Dock({ wins, compact, onOpen }: { wins: Win[]; compact: boolean; onOpen
   return (
     <div className={`absolute inset-x-0 bottom-1.5 z-[400] flex justify-center ${compact ? "px-2" : ""}`}>
       <div
-        className={`flex items-end ${compact ? "gap-1" : "gap-2"} rounded-[20px] border border-white/15 bg-[rgba(255,255,255,0.14)] px-2 pb-[3px] pt-2 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)] backdrop-blur-2xl ${
+        className={`flex items-end ${compact ? "gap-1" : "gap-2"} rounded-[20px] border border-[#c9b98f]/70 bg-[linear-gradient(180deg,#f2e6c8,#e4d4ab)] px-2 pb-[3px] pt-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_30px_-10px_rgba(0,0,0,0.5)] ${
           compact ? "max-w-full overflow-x-auto [scrollbar-width:none]" : ""
         }`}
         style={{ height: compact ? 52 : DOCK_BASE + 18 }}
@@ -279,7 +281,7 @@ function Dock({ wins, compact, onOpen }: { wins: Win[]; compact: boolean; onOpen
         {APPS.map((a, i) => (
           <div key={a.id} className={`flex items-end ${compact ? "gap-1" : "gap-2"}`}>
             {/* a hairline between the "about me" apps and the utilities, like a real dock */}
-            {i === 4 && <span className="mb-2 h-9 w-px shrink-0 self-end bg-white/25" aria-hidden />}
+            {i === 4 && <span className="mb-2 h-9 w-px shrink-0 self-end bg-[#a8926a]" aria-hidden />}
             <DockIcon app={a} mouseX={mouseX} compact={compact} running={wins.some((w) => w.id === a.id)} onOpen={() => onOpen(a.id)} />
           </div>
         ))}
@@ -366,10 +368,12 @@ function Window({
       transition={{ type: "spring", stiffness: 420, damping: 34 }}
       onPointerDown={actions.focus}
     >
-      {/* title bar */}
+      {/* title bar — a strip of legal-pad header on the frontmost sheet */}
       <div
         className={`relative flex h-9 shrink-0 cursor-default select-none items-center border-b px-3 transition-colors ${
-          app.dark ? "border-white/[0.06] bg-[#171717] text-[#d4d4d4]" : "border-black/[0.06] bg-[#ececec] text-[#525252]"
+          app.dark
+            ? "border-[#c9b98f]/60 bg-[linear-gradient(180deg,#f0e2ae,#e4d092)] text-[#4a3520]"
+            : "border-[#c9b98f]/60 bg-[linear-gradient(180deg,#f0e2ae,#e4d092)] text-[#4a3520]"
         } ${focused ? "" : "opacity-[0.92]"}`}
         onPointerDown={compact ? undefined : drag}
         onDoubleClick={compact ? undefined : actions.toggleMax}
@@ -381,15 +385,15 @@ function Window({
               onClick={handlers[l.label]}
               aria-label={`${l.label} ${app.name}`}
               className="grid size-3 place-items-center rounded-full shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.25)]"
-              style={{ background: focused || compact ? l.c : app.dark ? "#525252" : "#c8c8c8" }}
+              style={{ background: focused || compact ? l.c : "#c9b98f" }}
             >
               <svg viewBox="0 0 12 12" className="size-2.5 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden>
-                <path d={l.glyph} stroke="rgba(0,0,0,0.55)" strokeWidth="1.3" strokeLinecap="round" fill="none" />
+                <path d={l.glyph} stroke="rgba(74,53,32,0.85)" strokeWidth="1.3" strokeLinecap="round" fill="none" />
               </svg>
             </button>
           ))}
         </div>
-        <p className="pointer-events-none absolute inset-x-16 truncate text-center text-[13px] font-medium">{app.name}</p>
+        <p className="font-hand pointer-events-none absolute inset-x-16 truncate text-center text-[13px] font-semibold tracking-[0.04em]">{app.name}</p>
       </div>
       <div className="@container min-h-0 flex-1">
         <Component posts={posts} open={actions.open} closeSelf={actions.close} arg={win.arg} />
@@ -414,7 +418,7 @@ function IconButton({ s, compact }: { s: Shortcut; compact: boolean }) {
     >
       {s.icon}
       <span
-        className="rounded px-1 text-center text-[12px] leading-[1.25] [text-shadow:0_1px_3px_rgba(0,0,0,0.7)] group-hover:bg-white/15"
+        className="load-scrap font-hand rounded px-1 text-center text-[12px] leading-[1.25] text-[#f6ecd4]"
         style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}
       >
         {s.label}

@@ -37,6 +37,18 @@ type State = {
 let state: State = { active: null, arg: null, action: null, nearby: null, pending: null, mood: "night", stage: "loading", ready: false, filmPlaying: false };
 const listeners = new Set<() => void>();
 
+/** Mobile zoom bounds. On a phone the full room is only a few centimetres
+ *  wide, and zooming out reveals nothing but asphalt — so the default stays
+ *  zoomed in (1.35) and the out-limit is much tighter than on desktop. */
+export const ZOOM_MIN = 0.75;
+export const ZOOM_MAX = 3;
+export const ZOOM_MIN_MOBILE = 1.0;
+export const ZOOM_DEFAULT_MOBILE = 1.35;
+
+export function isMobileViewport() {
+  return typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches;
+}
+
 export const live = {
   player: { x: PLAYER_START[0], z: PLAYER_START[1] },
   /** click-to-move destination, null when idle or using the keyboard */
@@ -50,8 +62,8 @@ export const live = {
   zoom: 1,
 };
 
-export const ZOOM_MIN = 0.75;
-export const ZOOM_MAX = 3;
+// phones start zoomed in: the full room is too small to read at 1x
+if (isMobileViewport()) live.zoom = ZOOM_DEFAULT_MOBILE;
 
 function set(patch: Partial<State>) {
   const next = { ...state, ...patch };
@@ -117,8 +129,13 @@ export const room = {
     set({ stage, ...(stage !== "room" ? { active: null, action: null, pending: null } : {}) });
     if (stage !== "room") live.target = null;
   },
+  /** Set the open overlay's argument (which job sheet / app detail). */
+  setArg(arg: string | null) {
+    set({ arg });
+  },
   zoomBy(factor: number) {
-    live.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, live.zoom * factor));
+    const floor = isMobileViewport() ? ZOOM_MIN_MOBILE : ZOOM_MIN;
+    live.zoom = Math.min(ZOOM_MAX, Math.max(floor, live.zoom * factor));
   },
   resetZoom() {
     live.zoom = 1;
