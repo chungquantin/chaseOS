@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { motion } from "framer-motion";
-import { X } from "lucide-react";
 import { Tape } from "./paper-bits";
 
 /**
@@ -55,9 +54,50 @@ export function CloseUpShell({
               ref={closeBtn}
               onClick={onClose}
               aria-label="Close (Esc)"
-              className="grid size-9 shrink-0 place-items-center rounded-full border border-[#2a1f14]/35 bg-[#fff2b3]/70 text-[#2a1f14] shadow-[inset_0_-2px_0_rgba(90,55,25,0.25),0_2px_6px_rgba(60,35,10,0.35)] transition hover:bg-[#ffc27d]/80 sm:size-10"
+              className="group relative -mr-1 -mt-2 size-12 shrink-0 basis-12 rotate-[14deg] transition-transform duration-150 hover:-translate-y-0.5 hover:rotate-[10deg] active:translate-y-0.5 active:rotate-[16deg] sm:size-[52px]"
             >
-              <X size={17} strokeWidth={2.5} />
+              {/* shadow the pin casts on the paper */}
+              <span
+                className="absolute bottom-0 left-1/2 h-2.5 w-9 -translate-x-1/2 rounded-full bg-[#5a3410]/30 blur-[3px] transition-all group-hover:opacity-70"
+                aria-hidden
+              />
+              {/* the pin itself */}
+              <svg viewBox="0 0 48 76" className="absolute inset-0 m-auto size-full drop-shadow-[0_3px_4px_rgba(40,20,5,0.35)]" aria-hidden>
+                <defs>
+                  <linearGradient id="pin-head" x1="10" y1="2" x2="38" y2="26" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stopColor="#ff6b5e" />
+                    <stop offset="0.45" stopColor="#e5261d" />
+                    <stop offset="1" stopColor="#a80f0c" />
+                  </linearGradient>
+                  <linearGradient id="pin-barrel" x1="18" y1="20" x2="30" y2="52" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stopColor="#f0413a" />
+                    <stop offset="1" stopColor="#8f100d" />
+                  </linearGradient>
+                  <linearGradient id="pin-coil" x1="10" y1="46" x2="40" y2="62" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stopColor="#e5261d" />
+                    <stop offset="0.55" stopColor="#b01310" />
+                    <stop offset="1" stopColor="#7c0c0a" />
+                  </linearGradient>
+                  <linearGradient id="pin-needle" x1="23" y1="60" x2="26" y2="76" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stopColor="#e8edf2" />
+                    <stop offset="1" stopColor="#7e8894" />
+                  </linearGradient>
+                </defs>
+                {/* needle */}
+                <path d="M22.4 56 L25.6 56 L23.4 75 Z" fill="url(#pin-needle)" />
+                {/* base coil */}
+                <ellipse cx="24" cy="52" rx="17" ry="9.5" fill="url(#pin-coil)" />
+                <ellipse cx="24" cy="49.5" rx="17" ry="9" fill="#d31f17" />
+                <ellipse cx="20" cy="47.5" rx="6.5" ry="2.4" fill="#ff8d85" opacity="0.55" />
+                {/* barrel */}
+                <path d="M19.5 20 L28.5 20 L30 48 L18 48 Z" fill="url(#pin-barrel)" />
+                <path d="M19.5 20 L22.5 20 L21.5 48 L18 48 Z" fill="#ff6f66" opacity="0.5" />
+                {/* head */}
+                <ellipse cx="24" cy="13.5" rx="18" ry="11.5" fill="url(#pin-head)" />
+                <ellipse cx="24" cy="11" rx="18" ry="10" fill="#e5261d" />
+                <ellipse cx="17.5" cy="8" rx="7.5" ry="3.4" fill="#ffb0a8" opacity="0.75" />
+              </svg>
+              <span className="sr-only">Close</span>
             </button>
           </div>
         </div>
