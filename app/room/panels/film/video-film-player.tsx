@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Captions, CaptionsOff, Volume2, VolumeX } from "lucide-react";
 import { clack, tap, tick } from "./sfx";
+import { media } from "app/room/media";
+import { room } from "app/room/store";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const counter = (s: number) => {
@@ -87,6 +89,8 @@ export default function VideoFilmPlayer({
     v.play()
       .then(() => setNeedsTap(false))
       .catch(() => setNeedsTap(true));
+    // leaving the panel (or tab) while playing must never leave the music hidden
+    return () => room.setFilmPlaying(false);
   }, []);
 
   const chapterIndex = Math.max(0, chapters.map((c) => c.at).filter((at) => t >= at).length - 1);
@@ -105,10 +109,22 @@ export default function VideoFilmPlayer({
               className="h-full w-full object-cover"
               preload="metadata"
               playsInline
-              onPlay={() => { setPlaying(true); setNeedsTap(false); }}
-              onPause={() => setPlaying(false)}
+              onPlay={() => {
+                setPlaying(true);
+                setNeedsTap(false);
+                // duck + hide the background music while the film plays
+                media.pause();
+                room.setFilmPlaying(true);
+              }}
+              onPause={() => {
+                setPlaying(false);
+                room.setFilmPlaying(false);
+              }}
               onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
-              onEnded={() => setPlaying(false)}
+              onEnded={() => {
+                setPlaying(false);
+                room.setFilmPlaying(false);
+              }}
             />
           </div>
 

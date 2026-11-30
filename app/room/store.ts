@@ -29,10 +29,12 @@ type State = {
   stage: Stage;
   /** the 3D scene has rendered its first frames */
   ready: boolean;
+  /** a job film is currently playing — mute and hide the music widget */
+  filmPlaying: boolean;
 };
 
 // Night is the hero look (warm room, dark world). The toggle switches to day.
-let state: State = { active: null, arg: null, action: null, nearby: null, pending: null, mood: "night", stage: "loading", ready: false };
+let state: State = { active: null, arg: null, action: null, nearby: null, pending: null, mood: "night", stage: "loading", ready: false, filmPlaying: false };
 const listeners = new Set<() => void>();
 
 export const live = {
@@ -107,6 +109,9 @@ export const room = {
   },
   setReady() {
     set({ ready: true });
+  },
+  setFilmPlaying(playing: boolean) {
+    set({ filmPlaying: playing });
   },
   setStage(stage: Stage) {
     set({ stage, ...(stage !== "room" ? { active: null, action: null, pending: null } : {}) });

@@ -127,6 +127,7 @@ export function RoomExperience({ posts, children }: { posts: PostSummary[]; chil
   const deepLink = pathname.startsWith("/blog");
   const stage = useRoom((s) => s.stage);
   const ready = useRoom((s) => s.ready);
+  const filmPlaying = useRoom((s) => s.filmPlaying);
   const [coach, setCoach] = useState(false);
 
   // deep links (a blog post) skip the intro: the content is the point
@@ -298,7 +299,7 @@ export function RoomExperience({ posts, children }: { posts: PostSummary[]; chil
 
       {/* the music player: stays up over panels so a playing video is always visible,
           but folds to a small strip so it doesn't cover the panel */}
-      <MiniPlayer hidden={stage !== "room"} compact={!!active} />
+      <MiniPlayer hidden={stage !== "room" || filmPlaying} compact={!!active} />
 
       {/* route content: the open book on /blog/[slug], crawlable copy elsewhere */}
       {children}
