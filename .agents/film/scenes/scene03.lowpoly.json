@@ -1,0 +1,8 @@
+{
+  "template": "scene03.html",
+  "vo": "../vo/scene03.mp3",
+  "lines": [
+    "architect inference — zero to one",
+    "every problem in running inference at scale"
+  ]
+}

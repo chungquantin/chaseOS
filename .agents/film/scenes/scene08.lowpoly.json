@@ -1,0 +1,8 @@
+{
+  "template": "scene08.html",
+  "vo": "../vo/scene08.mp3",
+  "lines": [
+    "one key, one base url",
+    "yesterday's code kept running tomorrow"
+  ]
+}

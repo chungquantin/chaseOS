@@ -43,3 +43,6 @@ next-env.d.ts
 .agents/film/**/.work
 .agents/film/**/*.snaps
 .agents/**/__pycache__
+.agents/film/scenes/*.mp4
+.agents/film/scenes/*.sheet.jpg
+.agents/film/scenes/concat.txt

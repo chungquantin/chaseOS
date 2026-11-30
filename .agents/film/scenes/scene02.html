@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:700;src:url(fonts/inter-700-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#06070c}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#06070c;font-family:'Inter',sans-serif}
+#c{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.cap{position:absolute;left:60px;width:1800px;top:880px;text-align:center;font:700 56px/1.1 'Inter';color:#fff21a;letter-spacing:.05em;
+  visibility:hidden;white-space:nowrap;
+  text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 -3px 0 #000,0 3px 0 #000,-3px 0 0 #000,3px 0 0 #000,0 4px 0 #000}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1920" data-height="1080">
+<canvas id="c" width="640" height="360"></canvas>
+<div class="cap" id="cap1"></div>
+<div class="cap" id="cap2"></div>
+<audio id="vo" src="vo.mp3" data-start="0" data-duration="__DURATION__" data-track-index="0" data-volume="1"></audio>
+<script type="module">
+import * as THREE from "three";
+
+// Scene 2 — "I arrived as a software engineer. The brief was simple:
+// build the things that have to be fast." A single low-poly figure at a
+// desk; the monitor glows amber; a terminal cursor blinks. Night room.
+const SPEC = __SPEC__;
+const RW = 640, RH = 360, DUR = Number(document.getElementById('root').dataset.duration);
+document.getElementById('cap1').textContent = SPEC.lines[0] || '';
+document.getElementById('cap2').textContent = SPEC.lines[1] || '';
+let seed = 1203;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, k) => a + (b - a) * k;
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
+renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
+const scene = new THREE.Scene();
+const FOG = 0x060810;
+scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.Fog(FOG, 6, 16);
+const camera = new THREE.PerspectiveCamera(42, RW / RH, 0.05, 40);
+
+const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
+function ps1(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (gl_Position.w > 0.0) { vec2 sn = vec2(${SNX}, ${SNY});
+        gl_Position.xy = floor(gl_Position.xy / gl_Position.w * sn + 0.5) / sn * gl_Position.w; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      { const float BY[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+        ivec2 q = ivec2(mod(gl_FragCoord.xy, 4.0));
+        float th = (BY[q.x + q.y * 4] + 0.5) / 16.0 - 0.5;
+        gl_FragColor.rgb = clamp(floor(gl_FragColor.rgb * 31.0 + th + 0.5) / 31.0, 0.0, 1.0); }`);
+  };
+  m.customProgramCacheKey = () => 'ps1';
+  return m;
+}
+const lam = (o) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)));
+const basic = (o) => ps1(new THREE.MeshBasicMaterial(o));
+function tex(w, h, draw) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; draw(g, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  return t;
+}
+
+// Lighting — a cool room, with a warm amber key spilling off the monitor
+scene.add(new THREE.AmbientLight(0x2a2f3a, 0.65));
+scene.add(new THREE.HemisphereLight(0x3a4a66, 0x0a0a12, 0.5));
+const monitorLight = new THREE.PointLight(0xffa96a, 1.6, 7, 1.4); monitorLight.position.set(0, 1.35, 0.35); scene.add(monitorLight);
+const key = new THREE.DirectionalLight(0x6a86b8, 0.35); key.position.set(-4, 6, -2); scene.add(key);
+
+// Floor + back wall for grounding the room
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), lam({ color: 0x0b0e18 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(24, 10), lam({ color: 0x0c1220 }));
+wall.position.set(0, 3.2, -2.4); scene.add(wall);
+// window on wall (soft blue night glow)
+const window1 = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6), basic({ color: 0x3a5c88 }));
+window1.position.set(-3.6, 2.4, -2.39); scene.add(window1);
+
+// Desk
+const desk = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.1, 1.3), lam({ color: 0x3a2a1a }));
+desk.position.set(0, 0.95, -0.15); scene.add(desk);
+const deskL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 1.1), lam({ color: 0x2a1c10 }));
+deskL.position.set(-1.7, 0.45, -0.15); scene.add(deskL);
+const deskR = deskL.clone(); deskR.position.x = 1.7; scene.add(deskR);
+
+// Monitor (bezel + screen)
+const bezel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.3, 0.1), lam({ color: 0x0a0a0a }));
+bezel.position.set(0, 1.9, -0.5); scene.add(bezel);
+// Screen texture: terminal lines + blinking cursor
+function screenTex(cursorOn) {
+  return tex(256, 160, (g, w, h) => {
+    g.fillStyle = '#060a12'; g.fillRect(0, 0, w, h);
+    // header
+    g.fillStyle = '#ffc27d'; g.font = 'bold 14px "Courier New", monospace';
+    g.fillText('$ cargo run --release --bin oms', 10, 22);
+    // lines of code-ish
+    const lines = [
+      ['>', '#88c6ff', 'listen tcp :7420 ok'],
+      ['>', '#ffc27d', 'risk_engine::init'],
+      ['>', '#ffc27d', 'order_book::warm_up'],
+      ['>', '#88c6ff', 'latency p50 7us p99 23us'],
+      ['>', '#f0a04b', 'ready.'],
+    ];
+    lines.forEach((l, i) => {
+      g.fillStyle = l[1];
+      g.fillText(l[0] + ' ' + l[2], 10, 44 + i * 18);
+    });
+    if (cursorOn) {
+      g.fillStyle = '#ffc27d';
+      g.fillRect(12, h - 20, 10, 14);
+    }
+  });
+}
+let screenOn = screenTex(true), screenOff = screenTex(false);
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.1), basic({ map: screenOn }));
+screen.position.set(0, 1.9, -0.44); scene.add(screen);
+
+// Keyboard
+const kb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 0.5), lam({ color: 0x121218 }));
+kb.position.set(0, 1.03, 0.15); scene.add(kb);
+// keys texture
+const keysTex = tex(160, 44, (g, w, h) => {
+  g.fillStyle = '#121218'; g.fillRect(0, 0, w, h);
+  const cols = 14, rows = 4, cw = w / cols, ch = h / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let i = 0; i < cols; i++) {
+      g.fillStyle = (r + i) % 2 ? '#1a1a22' : '#1e1e28';
+      g.fillRect(i * cw + 2, r * ch + 2, cw - 4, ch - 4);
+    }
+  }
+});
+const keysTop = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.46), basic({ map: keysTex }));
+keysTop.rotation.x = -Math.PI / 2; keysTop.position.set(0, 1.075, 0.15); scene.add(keysTop);
+
+// Mug + plant to dress the desk
+const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.24, 10), lam({ color: 0xc87a3a }));
+mug.position.set(1.2, 1.15, 0.2); scene.add(mug);
+const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.22, 10), lam({ color: 0x2a1a10 }));
+pot.position.set(-1.3, 1.11, 0.1); scene.add(pot);
+const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.5, 6), lam({ color: 0x3a5a2a }));
+leaf.position.set(-1.3, 1.45, 0.1); scene.add(leaf);
+
+// Chair
+const chair = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.9), lam({ color: 0x18181d }));
+chair.position.set(0, 0.6, 1.2); scene.add(chair);
+const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.1), lam({ color: 0x1b1b22 }));
+chairBack.position.set(0, 1.2, 1.6); scene.add(chairBack);
+const chairPost = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5), lam({ color: 0x14141a }));
+chairPost.position.set(0, 0.3, 1.2); scene.add(chairPost);
+
+// Engineer figure (very blocky, PS1-faithful): torso, head, arms
+const skin = lam({ color: 0xd4a385 });
+const dark = lam({ color: 0x14151a });
+const hair = lam({ color: 0x1a1210 });
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.3), dark);
+torso.position.set(0, 1.35, 1.1); scene.add(torso);
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 0.34), skin);
+head.position.set(0, 1.85, 1.1); scene.add(head);
+const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.14, 0.36), hair);
+hairTop.position.set(0, 2.05, 1.1); scene.add(hairTop);
+// glasses (two black squares)
+const g1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.04), basic({ color: 0x000000 }));
+g1.position.set(-0.09, 1.86, 1.28); scene.add(g1);
+const g2 = g1.clone(); g2.position.x = 0.09; scene.add(g2);
+// arms stretched toward keyboard
+const armL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.55), dark);
+armL.position.set(-0.22, 1.18, 0.6); scene.add(armL);
+const armR = armL.clone(); armR.position.x = 0.22; scene.add(armR);
+// hands
+const handL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.18), skin);
+handL.position.set(-0.22, 1.14, 0.22); scene.add(handL);
+const handR = handL.clone(); handR.position.x = 0.22; scene.add(handR);
+
+// Captions
+const cap1 = document.getElementById('cap1');
+const cap2 = document.getElementById('cap2');
+
+// Camera: slow push from a wide room shot in toward the engineer's hands
+const CAM0 = new THREE.Vector3(2.4, 2.4, 3.6), TGT0 = new THREE.Vector3(0, 1.6, 0.6);
+const CAM1 = new THREE.Vector3(0.9, 1.9, 2.2), TGT1 = new THREE.Vector3(0, 1.4, 0.2);
+const cp = new THREE.Vector3(), ct = new THREE.Vector3();
+
+function renderAt(t) {
+  t = Math.max(0, Math.min(t, DUR - 0.001));
+  const k = smooth(0, DUR - 0.2, t);
+  cp.lerpVectors(CAM0, CAM1, k);
+  ct.lerpVectors(TGT0, TGT1, k);
+  camera.position.copy(cp); camera.lookAt(ct);
+  // blinking cursor at 2 Hz
+  screen.material.map = (Math.floor(t * 2) % 2 === 0) ? screenOn : screenOff;
+  screen.material.needsUpdate = true;
+  // monitor light pulses faintly on typing bursts
+  monitorLight.intensity = 1.5 + 0.3 * Math.sin(t * 8);
+  // tiny hand motion
+  handL.position.y = 1.14 + 0.012 * Math.sin(t * 9);
+  handR.position.y = 1.14 + 0.012 * Math.sin(t * 9 + 1.2);
+  camera.updateMatrixWorld();
+  renderer.render(scene, camera);
+  // Captions
+  cap1.style.visibility = (t >= 0.4 && t < 2.3) ? 'visible' : 'hidden';
+  cap2.style.visibility = (t >= 2.8) ? 'visible' : 'hidden';
+}
+window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
+renderAt(window.__hfThreeTime || 0);
+</script>
+</div>
+</body></html>

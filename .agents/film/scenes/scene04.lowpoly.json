@@ -1,0 +1,8 @@
+{
+  "template": "scene04.html",
+  "vo": "../vo/scene04.mp3",
+  "lines": [
+    "a set of llm gateways",
+    "every request. every modality. every api."
+  ]
+}

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:700;src:url(fonts/inter-700-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#06070c}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#06070c;font-family:'Inter',sans-serif}
+#c{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.cap{position:absolute;left:60px;width:1800px;top:880px;text-align:center;font:700 56px/1.1 'Inter';color:#fff21a;letter-spacing:.05em;
+  visibility:hidden;white-space:nowrap;
+  text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 -3px 0 #000,0 3px 0 #000,-3px 0 0 #000,3px 0 0 #000,0 4px 0 #000}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1920" data-height="1080">
+<canvas id="c" width="640" height="360"></canvas>
+<div class="cap" id="cap1"></div>
+<div class="cap" id="cap2"></div>
+<audio id="vo" src="vo.mp3" data-start="0" data-duration="__DURATION__" data-track-index="0" data-volume="1"></audio>
+<script type="module">
+import * as THREE from "three";
+
+// Scene 9 — "Every provider was tested on standard benchmarks, and the
+// numbers were made public. Every bill was itemised, line by line."
+// Left: a leaderboard ticker with provider names and quality scores.
+// Right: a long paper receipt unrolls downward, line by line.
+const SPEC = __SPEC__;
+const RW = 640, RH = 360, DUR = Number(document.getElementById('root').dataset.duration);
+document.getElementById('cap1').textContent = SPEC.lines[0] || '';
+document.getElementById('cap2').textContent = SPEC.lines[1] || '';
+let seed = 9099;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, k) => a + (b - a) * k;
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
+renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
+const scene = new THREE.Scene();
+const FOG = 0x06070c; scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.Fog(FOG, 10, 24);
+const camera = new THREE.PerspectiveCamera(42, RW / RH, 0.05, 50);
+
+const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
+function ps1(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (gl_Position.w > 0.0) { vec2 sn = vec2(${SNX}, ${SNY});
+        gl_Position.xy = floor(gl_Position.xy / gl_Position.w * sn + 0.5) / sn * gl_Position.w; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      { const float BY[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+        ivec2 q = ivec2(mod(gl_FragCoord.xy, 4.0));
+        float th = (BY[q.x + q.y * 4] + 0.5) / 16.0 - 0.5;
+        gl_FragColor.rgb = clamp(floor(gl_FragColor.rgb * 31.0 + th + 0.5) / 31.0, 0.0, 1.0); }`);
+  };
+  m.customProgramCacheKey = () => 'ps1';
+  return m;
+}
+const lam = (o) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)));
+const basic = (o) => ps1(new THREE.MeshBasicMaterial(o));
+function tex(w, h, draw) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; draw(g, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  return t;
+}
+
+scene.add(new THREE.AmbientLight(0x30364a, 0.7));
+const key = new THREE.DirectionalLight(0xfff0cf, 0.8); key.position.set(-4, 7, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x38bdf8, 0.42); rim.position.set(5, 2, -5); scene.add(rim);
+
+// Leaderboard
+function boardTex(revealCount) {
+  return tex(448, 544, (g, w, h) => {
+    g.fillStyle = '#0a0d14'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#2c3144'; g.lineWidth = 3; g.strokeRect(2, 2, w - 4, h - 4);
+    g.fillStyle = '#ffc27d'; g.font = 'bold 28px "Courier New", monospace';
+    g.fillText('BENCHMARKS', 18, 36);
+    const rows = [
+      ['GPT-OSS-20B',   '0.86', '#ffc27d'],
+      ['NEMOTRON-9B',   '0.82', '#ffffff'],
+      ['DEEPSEEK-V3.1', '0.79', '#ffffff'],
+      ['MISTRAL-NEMO',  '0.77', '#ffffff'],
+      ['GLM-5.3',       '0.74', '#ffffff'],
+      ['LING-3 FLASH',  '0.72', '#ffffff'],
+      ['GEMMA-3-4B',    '0.68', '#ffffff'],
+    ];
+    for (let i = 0; i < rows.length; i++) {
+      if (i >= revealCount) continue;
+      const y = 76 + i * 60;
+      g.fillStyle = (i === 0) ? '#231810' : '#0e1220';
+      g.fillRect(14, y - 32, w - 28, 50);
+      g.fillStyle = rows[i][2];
+      g.font = 'bold 24px "Courier New", monospace';
+      g.fillText(rows[i][0], 22, y);
+      g.fillStyle = '#ffc27d';
+      g.font = 'bold 28px "Courier New", monospace';
+      g.fillText(rows[i][1], w - 90, y);
+    }
+  });
+}
+const board = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 4.4), basic({ map: boardTex(0) }));
+board.position.set(-2.6, 1.6, 0); scene.add(board);
+
+// Receipt: a tall narrow paper that scrolls down to reveal lines
+function receiptTex(lines) {
+  return tex(448, 1024, (g, w, h) => {
+    g.fillStyle = '#f4ecd3'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#2a1f14'; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, h - 6);
+    g.fillStyle = '#2a1f14'; g.font = 'bold 32px "Courier New", monospace';
+    g.fillText('RECEIPT', 24, 42);
+    g.fillStyle = '#a65f0c'; g.fillRect(24, 56, w - 48, 3);
+    for (let i = 0; i < lines; i++) {
+      const y = 100 + i * 48;
+      g.fillStyle = '#2a1f14'; g.font = 'bold 22px "Courier New", monospace';
+      const amt = (0.0001 + rnd() * 0.0004).toFixed(4);
+      const name = ['gpt-oss-20b', 'nemotron-9b', 'deepseek-v3.1', 'mistral-nemo', 'glm-5.3', 'ling-3-flash', 'gemma-3-4b', 'gpt-oss-20b', 'ling-3-flash', 'nemotron-9b', 'gpt-oss-20b', 'deepseek-v3.1'][i % 12];
+      g.fillText('·  ' + name, 28, y);
+      g.textAlign = 'right';
+      g.fillText('$' + amt, w - 32, y);
+      g.textAlign = 'left';
+    }
+  });
+}
+const receipt = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.4), basic({ map: receiptTex(0) }));
+receipt.position.set(2.8, 1.0, 0.2); scene.add(receipt);
+
+// Captions
+const cap1 = document.getElementById('cap1');
+const cap2 = document.getElementById('cap2');
+
+function cameraAt(t) {
+  const k = smooth(0, DUR, t);
+  camera.position.set(lerp(0.0, 0.3, k), lerp(2.6, 2.3, k), lerp(9.0, 8.0, k));
+  camera.lookAt(0, 1.6, 0);
+}
+
+function renderAt(t) {
+  t = Math.max(0, Math.min(t, DUR - 0.001));
+  cameraAt(t);
+  // Reveal leaderboard rows 0..7 across the first ~4s
+  const rows = Math.floor(smooth(0.4, 4.0, t) * 7);
+  board.material.map = boardTex(rows);
+  board.material.needsUpdate = true;
+  // Reveal receipt lines 0..12 across 4..8s, and scroll it down
+  const lines = Math.floor(smooth(3.6, DUR - 0.5, t) * 12);
+  receipt.material.map = receiptTex(lines);
+  receipt.material.needsUpdate = true;
+  receipt.position.y = 1.0 + smooth(3.6, DUR - 0.5, t) * 0.4;
+  camera.updateMatrixWorld();
+  renderer.render(scene, camera);
+  cap1.style.visibility = (t >= 0.4 && t < 4.4) ? 'visible' : 'hidden';
+  cap2.style.visibility = (t >= 4.8 && t < DUR - 0.2) ? 'visible' : 'hidden';
+}
+window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
+renderAt(window.__hfThreeTime || 0);
+</script>
+</div>
+</body></html>

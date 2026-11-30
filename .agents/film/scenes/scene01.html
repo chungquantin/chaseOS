@@ -3,46 +3,46 @@
 <style>
 @font-face{font-family:'Inter';font-weight:700;src:url(fonts/inter-700-normal.woff2) format('woff2')}
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:1920px;height:1080px;overflow:hidden;background:#07080c}
-#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#07080c;font-family:'Inter',sans-serif}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#06070c}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#06070c;font-family:'Inter',sans-serif}
 #c{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
-.cap{position:absolute;left:120px;right:120px;bottom:120px;text-align:center;font:700 68px/1.1 'Inter';color:#fff21a;letter-spacing:.05em;
+.cap{position:absolute;left:60px;width:1800px;top:880px;text-align:center;font:700 56px/1.1 'Inter';color:#fff21a;letter-spacing:.05em;
   visibility:hidden;white-space:nowrap;
   text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 -3px 0 #000,0 3px 0 #000,-3px 0 0 #000,3px 0 0 #000,0 4px 0 #000}
 </style>
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1920" data-height="1080">
-<canvas id="c" width="1920" height="1080"></canvas>
+<canvas id="c" width="640" height="360"></canvas>
 <div class="cap" id="cap1"></div>
 <div class="cap" id="cap2"></div>
+<audio id="vo" src="vo.mp3" data-start="0" data-duration="__DURATION__" data-track-index="0" data-volume="1"></audio>
 <script type="module">
 import * as THREE from "three";
 
-// Scene 1 — "In the spring of 2026, a new kind of exchange opened its doors."
-// PS1/N64-era low-poly: internal 640x360 upscaled with nearest-neighbour;
-// vertex snapping + 15-bit Bayer dither.
+// Scene 1 — Architect, title. A low-poly night skyline; the camera lifts
+// over it and the hero tower is wrapped by an amber ticker.
 const SPEC = __SPEC__;
-const RW = 1920, RH = 1080, DUR = Number(document.getElementById('root').dataset.duration);
+const RW = 640, RH = 360, DUR = Number(document.getElementById('root').dataset.duration);
 document.getElementById('cap1').textContent = SPEC.lines[0] || '';
 document.getElementById('cap2').textContent = SPEC.lines[1] || '';
-
-let seed = 7318;
+let seed = 5001;
 const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, k) => a + (b - a) * k;
 
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
 renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
 const scene = new THREE.Scene();
-const FOG = 0x0a0e18;
+const FOG = 0x06070c;
 scene.background = new THREE.Color(FOG);
-scene.fog = new THREE.Fog(FOG, 60, 220);
-const camera = new THREE.PerspectiveCamera(42, RW / RH, 0.1, 400);
+scene.fog = new THREE.Fog(FOG, 18, 60);
+const camera = new THREE.PerspectiveCamera(45, RW / RH, 0.08, 120);
 
 // ------------------------------------------------------------ PS1 shader patch
-const SNX = (320 / 2).toFixed(1), SNY = (180 / 2).toFixed(1);
+const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
 function ps1(m) {
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
@@ -57,183 +57,138 @@ function ps1(m) {
   m.customProgramCacheKey = () => 'ps1';
   return m;
 }
-const lam  = (o) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)));
+const lam = (o) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)));
 const basic = (o) => ps1(new THREE.MeshBasicMaterial(o));
 
-// ------------------------------------------------------------ Lighting
-scene.add(new THREE.AmbientLight(0x3a4252, 0.6));
-scene.add(new THREE.HemisphereLight(0x3d5276, 0x120914, 0.8));
-const key = new THREE.DirectionalLight(0xffd79a, 0.9); key.position.set(-60, 90, 40); scene.add(key);
-const rim = new THREE.DirectionalLight(0x38bdf8, 0.55); rim.position.set(60, 30, -60); scene.add(rim);
-
-// ------------------------------------------------------------ Ground
-scene.add(Object.assign(new THREE.Mesh(
-  new THREE.PlaneGeometry(600, 600, 1, 1), lam({ color: 0x090c15 })
-), { rotation: new THREE.Euler(-Math.PI / 2, 0, 0) }));
-
-// ------------------------------------------------------------ Tower window texture for a given (w, h) footprint.
-// We paint it directly onto the tower material so there is no overlapping wrapper box.
-function windowTex(w, h, tall) {
-  const cols = Math.max(3, Math.round(w * 2.5));
-  const rows = Math.max(6, Math.round(h * 2.5));
-  const cw = 32, ch = 32;
-  const c = document.createElement('canvas');
-  c.width = cols * cw; c.height = rows * ch;
-  const g = c.getContext('2d');
-  g.fillStyle = '#0a0e18'; g.fillRect(0, 0, c.width, c.height);
-  // vertical structural stripe lines so the window grid reads
-  g.fillStyle = '#121628';
-  for (let i = 1; i < cols; i++) g.fillRect(i * cw - 2, 0, 4, c.height);
-  for (let r = 1; r < rows; r++) g.fillRect(0, r * ch - 2, c.width, 4);
-  // windows: amber ambient, some cool blue, some off
-  for (let r = 0; r < rows; r++) {
-    for (let i = 0; i < cols; i++) {
-      const on = rnd();
-      if (on < 0.35) continue;
-      const amber = rnd() < 0.72;
-      g.fillStyle = amber ? '#ffc27d' : '#88c6ff';
-      const pad = 6;
-      g.fillRect(i * cw + pad, r * ch + pad, cw - 2 * pad, ch - 2 * pad);
-      // a faint inner glow row
-      if (amber && on > 0.9) { g.fillStyle = '#f0a04b'; g.fillRect(i * cw + pad, r * ch + ch - pad - 4, cw - 2 * pad, 2); }
-    }
-  }
-  const t = new THREE.CanvasTexture(c);
+// ------------------------------------------------------------ pixel textures
+function tex(w, h, draw) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; draw(g, w, h);
+  const t = new THREE.CanvasTexture(cv);
   t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
-  t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
   return t;
 }
 
-function tower(x, z, w, d, h, roof) {
-  const tex = windowTex(w, h, true);
-  const texSide = windowTex(d, h, true);
-  // six faces: +X, -X, +Y, -Y, +Z, -Z
-  const matSide = basic({ map: texSide });
-  const matFront = basic({ map: tex });
-  const matTop = lam({ color: 0x14192a });
-  const materials = [matSide, matSide, matTop, matTop, matFront, matFront];
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials);
-  m.position.set(x, h / 2, z);
-  scene.add(m);
-  if (roof) {
+// ------------------------------------------------------------ Lighting
+scene.add(new THREE.AmbientLight(0x3a4252, 0.7));
+scene.add(new THREE.HemisphereLight(0x3d5276, 0x120914, 0.6));
+const key = new THREE.DirectionalLight(0xffd79a, 0.75); key.position.set(-6, 10, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x38bdf8, 0.45); rim.position.set(6, 3, -6); scene.add(rim);
+
+// ------------------------------------------------------------ Ground plane
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), lam({ color: 0x080b12 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+// ------------------------------------------------------------ Window texture painted on a single tower face.
+// Small canvas, nearest filter, shared across towers via seed.
+const winTex = tex(128, 192, (g, w, h) => {
+  g.fillStyle = '#0a0e18'; g.fillRect(0, 0, w, h);
+  const cols = 6, rows = 10;
+  const cw = w / cols, ch = h / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let i = 0; i < cols; i++) {
+      if (rnd() < 0.32) continue;
+      const amber = rnd() < 0.72;
+      g.fillStyle = amber ? '#ffc27d' : '#88c6ff';
+      g.fillRect(i * cw + 3, r * ch + 3, cw - 6, ch - 6);
+    }
+  }
+});
+const winMat = basic({ map: winTex });
+
+// ------------------------------------------------------------ Tower factory — one Mesh, one material, cheap
+function tower(x, z, w, d, h, roofColor) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), winMat);
+  m.position.set(x, h / 2, z); scene.add(m);
+  if (roofColor) {
     const r = new THREE.Mesh(
       new THREE.ConeGeometry(Math.min(w, d) * 0.45, Math.min(w, d) * 0.5, 4),
-      lam({ color: roof }),
+      lam({ color: roofColor }),
     );
     r.position.set(x, h + Math.min(w, d) * 0.25, z);
     r.rotation.y = Math.PI / 4;
     scene.add(r);
   }
-  return m;
 }
 
-// ------------------------------------------------------------ Hero tower (centre, tallest), ticker ring around its mid-section.
-const HERO_H = 44;
-const hero = tower(0, 0, 6, 6, HERO_H, 0xf0a04b);
-// amber glass sheath, slightly larger, translucent
-const glass = new THREE.Mesh(
-  new THREE.BoxGeometry(6.6, HERO_H, 6.6),
-  ps1(new THREE.MeshLambertMaterial({ color: 0xf0a04b, transparent: true, opacity: 0.16, flatShading: true })),
-);
-glass.position.y = HERO_H / 2; scene.add(glass);
+// Hero tower in the middle
+tower(0, 0, 1.5, 1.5, 8.5, 0xf0a04b);
 
-// ------------------------------------------------------------ Supporting skyline
-// A ring of towers around the hero, varied in size, taller near the back
-const POS = [];
-for (let r = 1; r <= 4; r++) {
-  const count = 10 + r * 6;
-  for (let i = 0; i < count; i++) {
-    const a = (i + rnd() * 0.5) / count * Math.PI * 2;
-    const rad = r * 9 + rnd() * 3;
-    POS.push([Math.cos(a) * rad, Math.sin(a) * rad, r]);
-  }
-}
-for (const [x, z, r] of POS) {
-  const w = 2.4 + rnd() * 2.8;
-  const d = 2.4 + rnd() * 2.8;
-  const h = (r === 1 ? 6 : r === 2 ? 10 : r === 3 ? 16 : 22) + rnd() * 12;
-  tower(x, z, w, d, h);
-}
+// Surrounding skyline — fixed positions, small count for clean PS1 silhouettes
+const POS = [
+  [-5.2, -1.4, 1.4, 1.4, 5.0], [-3.6,  0.8, 1.2, 1.2, 4.2], [-6.8,  0.2, 1.6, 1.6, 6.5],
+  [-2.2, -2.6, 1.0, 1.0, 3.6], [ 2.0, -2.0, 1.3, 1.3, 4.6], [ 3.8,  0.8, 1.5, 1.5, 6.1],
+  [ 5.6, -1.1, 1.6, 1.6, 7.4], [-4.6,  2.6, 1.2, 1.2, 4.0], [ 4.2,  2.6, 1.1, 1.1, 3.8],
+  [-1.6,  2.8, 1.0, 1.0, 3.2], [ 1.6,  2.8, 1.0, 1.0, 3.3], [ 6.8,  0.4, 1.0, 1.0, 5.0],
+  [-5.6, -2.8, 0.9, 0.9, 3.0], [ 5.0, -2.8, 0.9, 0.9, 3.0], [-7.2,  2.0, 1.0, 1.0, 4.0],
+];
+for (const [x, z, w, d, h] of POS) tower(x, z, w, d, h);
 
-// Low rooftop shapes next to the camera to add parallax when it lifts.
-for (let i = 0; i < 14; i++) {
-  const a = rnd() * Math.PI * 2;
-  const rad = 10 + rnd() * 6;
-  tower(Math.cos(a) * rad, Math.sin(a) * rad, 2 + rnd() * 2, 2 + rnd() * 2, 3 + rnd() * 5);
-}
-
-// ------------------------------------------------------------ Amber ticker ring circling the hero tower
-const tickerText = "ARCHITECT · INFERENCE · COMPUTE · COMMODITIES · CURRENCIES · 2026 · ";
-function tickerTex() {
-  const c = document.createElement('canvas');
-  c.width = 2048; c.height = 96;
-  const g = c.getContext('2d');
-  g.fillStyle = '#0a0e18'; g.fillRect(0, 0, c.width, c.height);
+// ------------------------------------------------------------ Ticker ring around the hero tower
+const tickerTex = tex(512, 48, (g, w, h) => {
+  g.fillStyle = '#0a0e18'; g.fillRect(0, 0, w, h);
   g.fillStyle = '#ffc27d';
-  g.font = 'bold 56px "Courier New", monospace';
+  g.font = 'bold 32px "Courier New", monospace';
   g.textBaseline = 'middle';
-  const w = g.measureText(tickerText).width;
-  for (let x = 0; x < c.width + w; x += w) g.fillText(tickerText, x, c.height / 2 + 2);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1);
-  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
-  return t;
-}
-const ringGroup = new THREE.Group();
+  const text = 'ARCHITECT · INFERENCE · COMPUTE · COMMODITIES · CURRENCIES · 2026 · ';
+  const tw = g.measureText(text).width;
+  for (let x = 0; x < w + tw; x += tw) g.fillText(text, x, h / 2);
+});
+tickerTex.wrapS = THREE.RepeatWrapping; tickerTex.repeat.set(3, 1);
 const ring = new THREE.Mesh(
-  new THREE.CylinderGeometry(10, 10, 2.4, 64, 1, true),
-  ps1(new THREE.MeshBasicMaterial({ map: tickerTex(), side: THREE.DoubleSide, transparent: true })),
+  new THREE.CylinderGeometry(2.1, 2.1, 0.55, 48, 1, true),
+  ps1(new THREE.MeshBasicMaterial({ map: tickerTex, side: THREE.DoubleSide, transparent: true })),
 );
-ring.position.y = HERO_H * 0.72;
-ringGroup.add(ring);
-// thin inner emissive rim so it glows under the warm key light
-const rim2 = new THREE.Mesh(
-  new THREE.TorusGeometry(10, 0.15, 6, 48),
-  basic({ color: 0xffc27d }),
-);
-rim2.position.y = HERO_H * 0.72 - 1.3; rim2.rotation.x = Math.PI / 2;
-ringGroup.add(rim2);
-const rim3 = rim2.clone(); rim3.position.y = HERO_H * 0.72 + 1.3; ringGroup.add(rim3);
-scene.add(ringGroup);
+ring.position.y = 6.2; scene.add(ring);
 
-// ------------------------------------------------------------ Moon and stars
-const moon = new THREE.Mesh(new THREE.CircleGeometry(4, 20), basic({ color: 0xffe9b5 }));
-moon.position.set(-60, 60, -140); scene.add(moon);
-for (let i = 0; i < 160; i++) {
-  const s = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.35), basic({ color: 0xffffff }));
-  s.position.set((rnd() - 0.5) * 260, 25 + rnd() * 55, -120 - rnd() * 60);
+// Thin emissive rims above and below the ring
+for (const y of [5.75, 6.65]) {
+  const t = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.035, 6, 36), basic({ color: 0xffc27d }));
+  t.rotation.x = Math.PI / 2; t.position.y = y; scene.add(t);
+}
+
+// ------------------------------------------------------------ Stars
+for (let i = 0; i < 90; i++) {
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.06), basic({ color: 0xffffff }));
+  s.position.set((rnd() - 0.5) * 60, 6 + rnd() * 18, -22 - rnd() * 14);
   scene.add(s);
 }
+// Moon
+const moon = new THREE.Mesh(new THREE.CircleGeometry(0.9, 18), basic({ color: 0xffe9b5 }));
+moon.position.set(-11, 14, -24); scene.add(moon);
 
-// ------------------------------------------------------------ Camera path (high-angle reveal into a dolly pull-back)
-// Three keyframes: low tilt-up (reveal city) → mid-high orbit → final wide
-const A = { pos: new THREE.Vector3(26, 8, 36), look: new THREE.Vector3(0, 10, 0) };
-const B = { pos: new THREE.Vector3(40, 22, 48), look: new THREE.Vector3(0, 22, 0) };
-const C = { pos: new THREE.Vector3(58, 36, 70), look: new THREE.Vector3(0, 28, 0) };
+// ------------------------------------------------------------ Camera path (reveal → gentle pull-back)
+const CAM0 = new THREE.Vector3( 6.0,  2.8, 10.0), TGT0 = new THREE.Vector3(0, 3.0, 0);
+const CAM1 = new THREE.Vector3( 8.0,  5.5, 13.0), TGT1 = new THREE.Vector3(0, 4.6, 0);
+const CAM2 = new THREE.Vector3(10.0,  9.0, 16.0), TGT2 = new THREE.Vector3(0, 5.5, 0);
 const cp = new THREE.Vector3(), ct = new THREE.Vector3();
-function cameraAt(t) {
-  const a = smooth(0, 5.5, t);
-  const b = smooth(5, DUR - 0.5, t);
-  cp.lerpVectors(A.pos, B.pos, a).lerp(C.pos, b);
-  ct.lerpVectors(A.look, B.look, a).lerp(C.look, b);
-  camera.position.copy(cp); camera.lookAt(ct);
-}
 
-// ------------------------------------------------------------ Render loop — hyperframes drives the clock
-const cap1El = document.getElementById('cap1');
-const cap2El = document.getElementById('cap2');
-function stateAt(t) {
+// ------------------------------------------------------------ Captions schedule.
+// Scene 1 is 11.76s. VO starts at ~0.1s and ends at ~11.4s; it says:
+//   "In the spring of 2026, a new kind of exchange opened its doors. They
+//    called it Architect — a market for compute, inference, commodities and
+//    currencies."
+// cap1 lands with "a new kind of exchange opened its doors"
+// cap2 lands with "Architect — 2026"
+const cap1 = document.getElementById('cap1');
+const cap2 = document.getElementById('cap2');
+
+function renderAt(t) {
   t = Math.max(0, Math.min(t, DUR - 0.001));
-  cameraAt(t);
-  ringGroup.rotation.y = -t * 0.16;
-  glass.material.opacity = 0.16 + Math.sin(t * 5.2) * 0.04;
-  cap1El.style.visibility = (t >= 1.1 && t < 7.8) ? 'visible' : 'hidden';
-  cap2El.style.visibility = (t >= 8.2) ? 'visible' : 'hidden';
+  // camera moves in two overlapping lerps
+  const a = smooth(0, 5.5, t);
+  const b = smooth(5.0, DUR - 0.5, t);
+  cp.lerpVectors(CAM0, CAM1, a).lerp(CAM2, b);
+  ct.lerpVectors(TGT0, TGT1, a).lerp(TGT2, b);
+  camera.position.copy(cp); camera.lookAt(ct);
+  // ticker rotates slowly
+  ring.rotation.y = -t * 0.18;
   camera.updateMatrixWorld();
+  renderer.render(scene, camera);
+  cap1.style.visibility = (t >= 1.0 && t < 7.8) ? 'visible' : 'hidden';
+  cap2.style.visibility = (t >= 8.4) ? 'visible' : 'hidden';
 }
-function renderAt(t) { stateAt(t); renderer.render(scene, camera); }
-window.addEventListener('hf-seek', (e) => stateAt(e.detail.time));
-window.__hfThreeRender = () => renderer.render(scene, camera);
+window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
 renderAt(window.__hfThreeTime || 0);
 </script>
 </div>

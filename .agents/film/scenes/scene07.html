@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:700;src:url(fonts/inter-700-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#06070c}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#06070c;font-family:'Inter',sans-serif}
+#c{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.cap{position:absolute;left:60px;width:1800px;top:880px;text-align:center;font:700 56px/1.1 'Inter';color:#fff21a;letter-spacing:.05em;
+  visibility:hidden;white-space:nowrap;
+  text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 -3px 0 #000,0 3px 0 #000,-3px 0 0 #000,3px 0 0 #000,0 4px 0 #000}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1920" data-height="1080">
+<canvas id="c" width="640" height="360"></canvas>
+<div class="cap" id="cap1"></div>
+<div class="cap" id="cap2"></div>
+<audio id="vo" src="vo.mp3" data-start="0" data-duration="__DURATION__" data-track-index="0" data-volume="1"></audio>
+<script type="module">
+import * as THREE from "three";
+
+// Scene 7 — "Before the model ever typed a token, the buyer knew the most
+// a request could cost. They paid only for what came back."
+// Big floating price tag reading "CAP $0.08"; underneath a thin progress
+// bar fills to the actual spend as tokens stream out.
+const SPEC = __SPEC__;
+const RW = 640, RH = 360, DUR = Number(document.getElementById('root').dataset.duration);
+document.getElementById('cap1').textContent = SPEC.lines[0] || '';
+document.getElementById('cap2').textContent = SPEC.lines[1] || '';
+let seed = 7077;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, k) => a + (b - a) * k;
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
+renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
+const scene = new THREE.Scene();
+const FOG = 0x06070c; scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.Fog(FOG, 10, 24);
+const camera = new THREE.PerspectiveCamera(40, RW / RH, 0.05, 50);
+
+const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
+function ps1(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (gl_Position.w > 0.0) { vec2 sn = vec2(${SNX}, ${SNY});
+        gl_Position.xy = floor(gl_Position.xy / gl_Position.w * sn + 0.5) / sn * gl_Position.w; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      { const float BY[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+        ivec2 q = ivec2(mod(gl_FragCoord.xy, 4.0));
+        float th = (BY[q.x + q.y * 4] + 0.5) / 16.0 - 0.5;
+        gl_FragColor.rgb = clamp(floor(gl_FragColor.rgb * 31.0 + th + 0.5) / 31.0, 0.0, 1.0); }`);
+  };
+  m.customProgramCacheKey = () => 'ps1';
+  return m;
+}
+const lam = (o) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)));
+const basic = (o) => ps1(new THREE.MeshBasicMaterial(o));
+function tex(w, h, draw) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; draw(g, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  return t;
+}
+
+scene.add(new THREE.AmbientLight(0x30364a, 0.75));
+const key = new THREE.DirectionalLight(0xfff0cf, 0.9); key.position.set(-4, 7, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x38bdf8, 0.4); rim.position.set(5, 2, -5); scene.add(rim);
+
+// Big tag (like a shipping tag): amber paper, string loop
+const tagFace = tex(640, 320, (g, w, h) => {
+  g.fillStyle = '#f0a04b'; g.fillRect(0, 0, w, h);
+  // dark border
+  g.strokeStyle = '#4a2a0d'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
+  // punch hole (left side)
+  g.fillStyle = '#06070c'; g.beginPath(); g.arc(70, h / 2, 26, 0, Math.PI * 2); g.fill();
+  // header
+  g.fillStyle = '#2a1308'; g.font = 'bold 56px "Courier New", monospace';
+  g.fillText('CAP', 180, 120);
+  g.font = 'bold 120px "Courier New", monospace';
+  g.fillText('$0.08', 170, 260);
+});
+const tag = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.2), basic({ map: tagFace }));
+tag.position.set(0, 2.3, 0); scene.add(tag);
+// string
+const str = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.4, 6), basic({ color: 0x4a2a0d }));
+str.position.set(-1.05, 3.1, 0); str.rotation.z = -0.5; scene.add(str);
+
+// Progress bar under the tag: track + filled part + "PAID" readout
+const track = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.18, 0.1), lam({ color: 0x14161c }));
+track.position.set(0, 0.5, 0); scene.add(track);
+const fill = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.2, 0.12), basic({ color: 0xffc27d }));
+fill.position.set(-2.0, 0.5, 0.01); scene.add(fill);
+// Cap marker line
+const capMarker = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 0.14), basic({ color: 0xffffff }));
+capMarker.position.set(2.0, 0.5, 0.03); scene.add(capMarker);
+
+// Tokens dripping down as they arrive (little amber cubes)
+const drops = [];
+for (let i = 0; i < 24; i++) {
+  const d = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), basic({ color: 0xffc27d }));
+  d.visible = false; scene.add(d); drops.push(d);
+}
+
+// Dollar readout texture (live spend)
+function spendTex(spent) {
+  return tex(320, 112, (g, w, h) => {
+    g.fillStyle = '#0a0d14'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffc27d'; g.font = 'bold 48px "Courier New", monospace';
+    g.fillText('PAID $' + spent.toFixed(2), 16, 70);
+  });
+}
+const readout = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.9), basic({ map: spendTex(0) }));
+readout.position.set(0, -0.8, 0); scene.add(readout);
+
+// Captions
+const cap1 = document.getElementById('cap1');
+const cap2 = document.getElementById('cap2');
+
+function cameraAt(t) {
+  const k = smooth(0, DUR, t);
+  camera.position.set(lerp(1.4, 0.2, k), lerp(2.6, 2.0, k), lerp(8.6, 7.0, k));
+  camera.lookAt(0, 1.1, 0);
+}
+
+function renderAt(t) {
+  t = Math.max(0, Math.min(t, DUR - 0.001));
+  cameraAt(t);
+  // Tag floats a tiny bit
+  tag.position.y = 2.3 + Math.sin(t * 2) * 0.04;
+  // Fill grows from 0 to about 0.6 of the cap (never reaches it; proving "you pay only for what came back")
+  const spend = 0.6 * smooth(1.5, DUR - 0.5, t);
+  fill.scale.x = Math.max(0.01, spend * 0.98 * 400);     // scaled within the 4-unit track; width ~4*spend
+  fill.position.x = -2.0 + 2.0 * spend;
+  readout.material.map = spendTex(0.08 * spend);
+  readout.material.needsUpdate = true;
+  // Drops: streaming downward over the track
+  for (let i = 0; i < drops.length; i++) {
+    const phase = i * 0.22;
+    const u = ((t + phase) % 1.1) / 1.1;
+    const x = -2.0 + spend * 4.0 - 0.4 - u * 0.5;
+    drops[i].position.set(x, 0.6 - u * 1.2, 0.06);
+    drops[i].visible = t > 1.4 && x > -2.0 && x < 2.0;
+  }
+  camera.updateMatrixWorld();
+  renderer.render(scene, camera);
+  cap1.style.visibility = (t >= 0.5 && t < 4.6) ? 'visible' : 'hidden';
+  cap2.style.visibility = (t >= 5.0 && t < DUR - 0.2) ? 'visible' : 'hidden';
+}
+window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
+renderAt(window.__hfThreeTime || 0);
+</script>
+</div>
+</body></html>

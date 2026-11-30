@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:700;src:url(fonts/inter-700-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#06070c}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#06070c;font-family:'Inter',sans-serif}
+#c{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.cap{position:absolute;left:60px;width:1800px;top:880px;text-align:center;font:700 56px/1.1 'Inter';color:#fff21a;letter-spacing:.05em;
+  visibility:hidden;white-space:nowrap;
+  text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 -3px 0 #000,0 3px 0 #000,-3px 0 0 #000,3px 0 0 #000,0 4px 0 #000}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1920" data-height="1080">
+<canvas id="c" width="640" height="360"></canvas>
+<div class="cap" id="cap1"></div>
+<div class="cap" id="cap2"></div>
+<audio id="vo" src="vo.mp3" data-start="0" data-duration="__DURATION__" data-track-index="0" data-volume="1"></audio>
+<script type="module">
+import * as THREE from "three";
+
+// Scene 4 — "At the core was a set of LLM gateways. I scaled them to route
+// and translate every request — across providers, modalities, and APIs —
+// without the caller noticing."
+// A bank of glowing gateway arches; coloured request streams (text/image/
+// speech/video) flow in from the left, converge, and fan out toward model
+// icons on the right.
+const SPEC = __SPEC__;
+const RW = 640, RH = 360, DUR = Number(document.getElementById('root').dataset.duration);
+document.getElementById('cap1').textContent = SPEC.lines[0] || '';
+document.getElementById('cap2').textContent = SPEC.lines[1] || '';
+let seed = 4044;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, k) => a + (b - a) * k;
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
+renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
+const scene = new THREE.Scene();
+const FOG = 0x05070d; scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.Fog(FOG, 14, 36);
+const camera = new THREE.PerspectiveCamera(40, RW / RH, 0.08, 80);
+
+const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
+function ps1(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (gl_Position.w > 0.0) { vec2 sn = vec2(${SNX}, ${SNY});
+        gl_Position.xy = floor(gl_Position.xy / gl_Position.w * sn + 0.5) / sn * gl_Position.w; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      { const float BY[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+        ivec2 q = ivec2(mod(gl_FragCoord.xy, 4.0));
+        float th = (BY[q.x + q.y * 4] + 0.5) / 16.0 - 0.5;
+        gl_FragColor.rgb = clamp(floor(gl_FragColor.rgb * 31.0 + th + 0.5) / 31.0, 0.0, 1.0); }`);
+  };
+  m.customProgramCacheKey = () => 'ps1';
+  return m;
+}
+const lam = (o) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)));
+const basic = (o) => ps1(new THREE.MeshBasicMaterial(o));
+function tex(w, h, draw) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; draw(g, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  return t;
+}
+
+scene.add(new THREE.AmbientLight(0x2a3040, 0.65));
+scene.add(new THREE.HemisphereLight(0x3a4c70, 0x0a0a12, 0.6));
+const key = new THREE.DirectionalLight(0xffd79a, 0.8); key.position.set(-6, 10, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x38bdf8, 0.45); rim.position.set(6, 3, -6); scene.add(rim);
+
+// Ground
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), lam({ color: 0x080b12 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+// Gateway arches (3 thin portals in a row at x=0)
+const AMBER = 0xf0a04b;
+function gateway(x, y, z) {
+  const g = new THREE.Group();
+  const left = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.6, 0.3), lam({ color: 0x14161c }));
+  left.position.x = -0.9; g.add(left);
+  const right = left.clone(); right.position.x = 0.9; g.add(right);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.2, 0.3), lam({ color: AMBER }));
+  top.position.y = 1.3; g.add(top);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.1, 0.4), lam({ color: 0x1a1216 }));
+  base.position.y = -1.3; g.add(base);
+  // amber inner glow (translucent sheet)
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.3), basic({ color: AMBER, transparent: true, opacity: 0.22 }));
+  glow.position.z = 0.1; g.add(glow);
+  g.position.set(x, y, z); scene.add(g);
+  return g;
+}
+const gates = [gateway(-2.6, 1.6, 0), gateway(0, 1.6, 0), gateway(2.6, 1.6, 0)];
+
+// Modality source blocks on the left (text/image/speech/video/transcribe)
+const MODES = [
+  { x: -7.5, y: 2.6,  color: 0xffc27d, label: 'text' },
+  { x: -7.5, y: 1.3,  color: 0x88c6ff, label: 'image' },
+  { x: -7.5, y: 0.0,  color: 0xc3a8ff, label: 'speech' },
+  { x: -7.5, y: -1.3, color: 0xff9ac0, label: 'video' },
+  { x: -7.5, y: -2.6, color: 0x7fe3b6, label: 'transcribe' },
+];
+for (const m of MODES) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), basic({ color: m.color }));
+  b.position.set(m.x, m.y + 1.6, 0); scene.add(b);
+}
+
+// Model icons on the right (OpenAI/Anthropic/Gemini/Qwen-ish)
+const MODELS = [
+  { x: 7.5, y: 2.2,  color: 0xffffff, letter: 'G' },
+  { x: 7.5, y: 0.9,  color: 0xf2a76b, letter: 'C' },
+  { x: 7.5, y: -0.4, color: 0x9ad4ff, letter: 'Q' },
+  { x: 7.5, y: -1.7, color: 0xb28eff, letter: 'L' },
+];
+for (const m of MODELS) {
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), lam({ color: 0x14161c }));
+  base.position.set(m.x, m.y + 1.6, 0); scene.add(base);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), basic({ color: m.color }));
+  face.position.set(m.x, m.y + 1.6, 0.41); scene.add(face);
+}
+
+// Streams: moving coloured segments on lanes from a modality to the gate, then fanning to a model
+// We implement each stream as a short bar that slides along a lane.
+const laneSegs = [];
+function addStream(from, to, color, phase, speed, loop) {
+  const geom = new THREE.BoxGeometry(0.25, 0.2, 0.2);
+  const mat = basic({ color });
+  const m = new THREE.Mesh(geom, mat); scene.add(m);
+  laneSegs.push({ m, from, to, phase, speed, loop });
+}
+
+// From each modality to the central gate
+for (let i = 0; i < MODES.length; i++) {
+  for (let k = 0; k < 3; k++) {
+    addStream(
+      new THREE.Vector3(MODES[i].x, MODES[i].y + 1.6, 0),
+      new THREE.Vector3(0, 1.6, 0),
+      MODES[i].color,
+      i * 0.6 + k * 1.3, 0.6, true,
+    );
+  }
+}
+// From the central gate to each model
+for (let i = 0; i < MODELS.length; i++) {
+  for (let k = 0; k < 2; k++) {
+    addStream(
+      new THREE.Vector3(0, 1.6, 0),
+      new THREE.Vector3(MODELS[i].x, MODELS[i].y + 1.6, 0),
+      MODELS[i].color,
+      i * 0.7 + k * 1.6, 0.5, true,
+    );
+  }
+}
+
+// Captions
+const cap1 = document.getElementById('cap1');
+const cap2 = document.getElementById('cap2');
+
+function cameraAt(t) {
+  const k = smooth(0, DUR, t);
+  camera.position.set(lerp(0, 2.2, k), lerp(5.5, 6.8, k), lerp(14, 12.5, k));
+  camera.lookAt(0, 1.6, 0);
+}
+
+function renderAt(t) {
+  t = Math.max(0, Math.min(t, DUR - 0.001));
+  cameraAt(t);
+  // move each stream segment along its lane
+  for (const seg of laneSegs) {
+    const u = ((t + seg.phase) * seg.speed) % 1;
+    seg.m.position.lerpVectors(seg.from, seg.to, u);
+    seg.m.visible = t > 0.4;
+  }
+  // gate pulses
+  for (let i = 0; i < gates.length; i++) {
+    const g = gates[i];
+    g.children[2].material.color.setHex(0xf0a04b); // top bar always amber
+    g.children[4].material.opacity = 0.18 + 0.1 * Math.sin(t * 4 + i); // inner glow pulse
+  }
+  camera.updateMatrixWorld();
+  renderer.render(scene, camera);
+  cap1.style.visibility = (t >= 1.0 && t < 5.5) ? 'visible' : 'hidden';
+  cap2.style.visibility = (t >= 6.0 && t < DUR - 0.3) ? 'visible' : 'hidden';
+}
+window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
+renderAt(window.__hfThreeTime || 0);
+</script>
+</div>
+</body></html>
