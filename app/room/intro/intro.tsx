@@ -5,6 +5,8 @@ import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useSpring, 
 import { RotateCw } from "lucide-react";
 import { idCard, profile } from "app/data/profile";
 import { live, type Mood } from "../store";
+import { PS1Backdrop } from "./ps1-backdrop";
+import { Tape } from "../panels/paper-bits";
 
 const SEEN_KEY = "tc-room:intro-v1";
 
@@ -112,22 +114,30 @@ export function LoadingScreen({ ready, mood, onDone }: { ready: boolean; mood: M
         animate={{ opacity: opening ? 0 : 1 }}
         transition={{ duration: 0.45, delay: opening ? 0.1 : 0 }}
       >
-        <Backdrop dark={dark} />
+        <PS1Backdrop seed={7} />
+        {/* vignette over the canvas */}
+        <div className="lb-vignette" aria-hidden />
       </motion.div>
 
-      {/* centre: me at work + progress */}
+      {/* centre: the real workbench scene in a warm-lit window + progress */}
       <motion.div
-        className={`absolute inset-0 flex flex-col items-center justify-center pb-[14vh] ${dark ? "text-[#f5f5f5]" : "text-[#0a0a0a]"}`}
+        className={`absolute inset-0 flex flex-col items-center justify-center pb-[16vh] ${dark ? "text-[#f5f5f5]" : "text-[#0a0a0a]"}`}
         animate={opening ? { opacity: 0, scale: 0.96 } : { opacity: 1 }}
         transition={{ duration: 0.25 }}
       >
-        <Workbench dark={dark} />
-        <p className="font-display mt-5 text-[26px] leading-none">Tin Chung</p>
+        <div
+          className="relative rounded-[10px] p-[10px] shadow-[0_0_0_3px_#151a26,0_0_0_5px_rgba(255,214,150,0.35),0_30px_70px_-20px_rgba(0,0,0,0.85)]"
+          style={{ background: "linear-gradient(180deg,#20293a,#171d29)" }}
+        >
+          <Tape className="-top-3 left-1/2 -translate-x-1/2 rotate-[-4deg]" />
+          <div className="rounded-[6px]"><Workbench dark={dark} /></div>
+        </div>
+        <p className="font-display mt-6 text-[26px] leading-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">Tin Chung</p>
         <div className={`relative mt-4 h-[3px] w-56 overflow-hidden rounded-full ${dark ? "bg-white/15" : "bg-black/10"}`}>
           <div className="lc-bar absolute inset-0 rounded-full bg-[var(--lamp)]" />
           <div className={`absolute inset-0 bg-[var(--lamp)] transition-opacity duration-300 ${done ? "opacity-100" : "opacity-0"}`} />
         </div>
-        <div className="mt-3 h-5 overflow-hidden text-[13px] opacity-75">
+        <div className="mt-3 h-5 overflow-hidden text-[13px] opacity-90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)]">
           <AnimatePresence mode="wait">
             <motion.p key={done ? "done" : step} initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -12, opacity: 0 }} transition={{ duration: 0.2 }}>
               {done ? "come on in" : `${STEPS[step]}…`}
@@ -148,102 +158,8 @@ const seeded = (seed: number) => () => {
 };
 
 /** A tileable strip of flat-shaded towers with lit windows, as an SVG data URI. */
-function skylineUri(seed: number, w: number, h: number, minH: number, maxH: number, body: string, lit: string, litChance: number) {
-  const r = seeded(seed);
-  let s = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>`;
-  let x = 0;
-  while (x < w) {
-    const bw = Math.min(w - x, Math.round(28 + r() * 70));
-    const bh = Math.round(minH + r() * (maxH - minH));
-    const y = h - bh;
-    const roof = r();
-    // body — either a plain tower, a stepped setback, or a slanted roof
-    if (roof < 0.18 && bw > 50) {
-      // stepped setback
-      const stepIn = Math.round(bw * 0.3);
-      const stepUp = Math.round(bh * 0.25);
-      s += `<rect x='${x}' y='${y + stepUp}' width='${bw}' height='${bh - stepUp}' fill='${body}'/>`;
-      s += `<rect x='${x + stepIn / 2}' y='${y}' width='${bw - stepIn}' height='${stepUp + 2}' fill='${body}'/>`;
-    } else if (roof < 0.3 && bw > 44) {
-      // slanted roof
-      const slope = 14 + Math.round(r() * 10);
-      s += `<polygon points='${x},${y + slope} ${x + bw},${y} ${x + bw},${h} ${x},${h}' fill='${body}'/>`;
-    } else {
-      s += `<rect x='${x}' y='${y}' width='${bw}' height='${bh}' fill='${body}'/>`;
-    }
-    // vertical shade on the right third — cheap faceted look
-    s += `<rect x='${x + bw * 0.66}' y='${y}' width='${bw * 0.34}' height='${bh}' fill='#000' opacity='0.22'/>`;
-    // top edge highlight
-    s += `<rect x='${x}' y='${y}' width='${bw}' height='2' fill='#fff' opacity='0.1'/>`;
-    // rooftop clutter: antenna, water tank or AC unit
-    if (bw > 36) {
-      const pick = r();
-      if (pick < 0.3) {
-        // antenna
-        s += `<rect x='${x + bw / 2 - 1}' y='${y - 16}' width='2' height='16' fill='${body}'/>`;
-        s += `<rect x='${x + bw / 2 - 4}' y='${y - 18}' width='8' height='2' fill='${body}'/>`;
-      } else if (pick < 0.45) {
-        // water tank
-        s += `<rect x='${x + bw / 2 - 8}' y='${y - 12}' width='16' height='12' fill='${body}'/>`;
-        s += `<rect x='${x + bw / 2 - 10}' y='${y - 14}' width='20' height='3' fill='${body}'/>`;
-      } else if (pick < 0.6) {
-        // AC unit
-        s += `<rect x='${x + bw / 2 - 10}' y='${y - 6}' width='20' height='6' fill='${body}'/>`;
-      }
-    }
-    // windows on a grid
-    const cols = Math.floor((bw - 12) / 12);
-    const rows = Math.min(14, Math.floor((bh - 20) / 16));
-    for (let c = 0; c < cols; c++) {
-      for (let k = 0; k < rows; k++) {
-        if (r() < litChance) s += `<rect x='${x + 8 + c * 12}' y='${y + 14 + k * 16}' width='5' height='7' rx='1' fill='${lit}' opacity='${(0.5 + r() * 0.5).toFixed(2)}'/>`;
-      }
-    }
-    x += bw;
-  }
-  s += "</svg>";
-  return `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
-}
 
 /** Hand-placed constellations + a sparse scatter. */
-function starsUri(seed: number, w: number, h: number) {
-  const r = seeded(seed);
-  let s = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>`;
-
-  // sparse background scatter
-  for (let i = 0; i < 90; i++) {
-    const x = Math.round(r() * w);
-    const y = Math.round(r() * h * 0.85);
-    const z = r() < 0.15 ? 2 : 1;
-    const o = (0.35 + r() * 0.45).toFixed(2);
-    s += `<rect x='${x}' y='${y}' width='${z}' height='${z}' fill='#fff' opacity='${o}'/>`;
-  }
-
-  // a handful of bright stars with a tiny 4-point glint
-  const brights: { x: number; y: number; r: number }[] = [];
-  for (let i = 0; i < 9; i++) {
-    const x = 60 + Math.round(r() * (w - 120));
-    const y = 40 + Math.round(r() * (h * 0.6));
-    const rad = 1.4 + r() * 1.2;
-    brights.push({ x, y, r: rad });
-    s += `<circle cx='${x}' cy='${y}' r='${rad}' fill='#fff' opacity='0.95'/>`;
-    const g = rad + 3.5;
-    s += `<polygon points='${x},${y - g} ${x + 1},${y - 1} ${x + g},${y} ${x + 1},${y + 1} ${x},${y + g} ${x - 1},${y + 1} ${x - g},${y} ${x - 1},${y - 1}' fill='#fff' opacity='0.5'/>`;
-  }
-
-  // thin lines connecting a few nearby bright stars — constellation hint
-  for (let i = 0; i < brights.length - 1; i++) {
-    const a = brights[i];
-    const b = brights[i + 1];
-    const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (d < 160) {
-      s += `<line x1='${a.x}' y1='${a.y}' x2='${b.x}' y2='${b.y}' stroke='#fff' stroke-opacity='0.1' stroke-width='1'/>`;
-    }
-  }
-
-  s += "</svg>";
-  return `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
-}
 
 const DIAMONDS = Array.from({ length: 11 }, (_, i) => {
   const r = seeded(40 + i * 7);
@@ -256,67 +172,9 @@ const DIAMONDS = Array.from({ length: 11 }, (_, i) => {
  * depth; stars twinkle, a moon floats, and glowing diamonds, like the ones you
  * can interact with in the room, rise. All of it is transform/opacity only.
  */
-function Backdrop({ dark }: { dark: boolean }) {
-  const art = useMemo(
-    () =>
-      dark
-        ? {
-            far: skylineUri(11, 1100, 260, 70, 190, "#1f1f1f", "#e5e5e5", 0.12),
-            near: skylineUri(23, 900, 230, 60, 170, "#0a0a0a", "#ffc27d", 0.3),
-            starsA: starsUri(5, 1000, 560),
-            starsB: starsUri(9, 1000, 560),
-          }
-        : {
-            far: skylineUri(11, 1100, 260, 70, 190, "#d9d9d9", "#ffffff", 0.14),
-            near: skylineUri(23, 900, 230, 60, 170, "#b5b5b5", "#ffffff", 0.3),
-            starsA: "",
-            starsB: "",
-          },
-    [dark],
-  );
 
-  return (
-    <div className={`lb ${dark ? "lb-night" : "lb-day"}`} aria-hidden>
-      <div className="lb-glow lb-glow-a" />
-      <div className="lb-glow lb-glow-b" />
-      {dark && (
-        <>
-          <div className="lb-stars lb-stars-a" style={{ backgroundImage: art.starsA }} />
-          <div className="lb-stars lb-stars-b" style={{ backgroundImage: art.starsB }} />
-          <span className="lb-shoot" />
-          <span className="lb-shoot lb-shoot-b" />
-        </>
-      )}
-      {!dark && (
-        <>
-          <span className="lb-cloud lb-cloud-a" />
-          <span className="lb-cloud lb-cloud-b" />
-          <span className="lb-cloud lb-cloud-c" />
-        </>
-      )}
-      <div className="lb-orb">
-        <span className="lb-orb-glow" />
-        <span className="lb-orb-body" />
-      </div>
-      <div className="lb-sky lb-far" style={{ backgroundImage: art.far, ["--tile" as string]: "1100px" }} />
-      <div className="lb-sky lb-near" style={{ backgroundImage: art.near, ["--tile" as string]: "900px" }} />
-      {DIAMONDS.map((d, i) => (
-        <span
-          key={i}
-          className="lb-diamond"
-          style={{ left: `${d.left}%`, width: d.size, height: d.size, animationDuration: `${d.dur}s`, animationDelay: `${d.delay}s`, ["--dx" as string]: `${d.dx}px` }}
-        />
-      ))}
-      <div className="lb-vignette" />
-    </div>
-  );
-}
 
-const CHIPS = [
-  { t: "fn main()", c: "#ffc27d", x: 10, y: 86, dx: -14, delay: 0 },
-  { t: "0x7a3f", c: "#fafafa", x: 54, y: 58, dx: -6, delay: 1.1 },
-  { t: "// shipping", c: "#d4d4d4", x: 198, y: 94, dx: 10, delay: 2.2 },
-];
+
 
 /**
  * The low-poly me, working at a laptop. Built from the same chunky rounded
@@ -396,6 +254,13 @@ function Workbench({ dark }: { dark: boolean }) {
     </div>
   );
 }
+
+
+const CHIPS = [
+  { t: "fn main()", c: "#ffc27d", x: 10, y: 86, dx: -14, delay: 0 },
+  { t: "0x7a3f", c: "#fafafa", x: 54, y: 58, dx: -6, delay: 1.1 },
+  { t: "// shipping", c: "#d4d4d4", x: 198, y: 94, dx: 10, delay: 2.2 },
+];
 
 /* ================================================================ ID card */
 
