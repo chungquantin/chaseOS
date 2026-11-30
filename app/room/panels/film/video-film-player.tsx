@@ -203,26 +203,35 @@ export default function VideoFilmPlayer({
           <DeckKey label="Fast-forward 10 seconds" onClick={() => seek(t + 10)}>▶▶</DeckKey>
         </div>
 
-        {/* chapter ticks */}
+        {/* chapter ticks — plain tape segments; the OSD above carries the
+            chapter name, and a VCR-style tooltip floats on hover */}
         <div className="relative min-w-0 flex-1 basis-full sm:basis-auto">
           <div className="flex gap-1">
             {chapters.map((c, i) => {
               const len = segEnd(i) - c.at;
               const fill = Math.min(1, Math.max(0, (t - c.at) / len));
+              const active = i === chapterIndex;
               return (
                 <button
                   key={c.at}
                   onClick={() => { tick(); seek(c.at); }}
                   aria-label={`Jump to ${c.title}`}
-                  title={c.title}
                   style={{ flex: len }}
-                  className="group/seg min-w-0 text-left"
+                  className="group/seg relative min-w-0 pt-4 text-left"
                 >
-                  <span className={`vhs-lcd hidden pb-1 text-[12px] leading-none transition-opacity sm:block ${i === chapterIndex ? "opacity-100" : "opacity-40 group-hover/seg:opacity-75"}`}>
-                    {c.short ?? c.title}
+                  {/* hover tooltip: the chapter name, VCR-style */}
+                  <span className="vhs-lcd pointer-events-none absolute -top-1 left-0 z-10 hidden whitespace-nowrap rounded-[3px] bg-black/85 px-1.5 py-0.5 text-[13px] leading-none text-[#ffb347] opacity-0 shadow-[0_2px_8px_rgba(0,0,0,0.6)] transition-opacity duration-100 group-hover/seg:opacity-100 sm:block">
+                    {String(i + 1).padStart(2, "0")} · {c.title}
                   </span>
-                  <span className="relative block h-1.5 overflow-hidden rounded-[1px] bg-black/60 shadow-[inset_0_1px_1px_rgba(0,0,0,0.8)]">
-                    <span className="absolute inset-y-0 left-0 bg-[#ffb347] shadow-[0_0_6px_#ffb347]" style={{ width: `${fill * 100}%` }} />
+                  <span className={`relative block h-1.5 overflow-hidden rounded-[1px] transition-colors ${active ? "bg-[#3a2a10]" : "bg-black/60"} shadow-[inset_0_1px_1px_rgba(0,0,0,0.8)] group-hover/seg:bg-black/45`}>
+                    <span
+                      className="absolute inset-y-0 left-0"
+                      style={{
+                        width: `${fill * 100}%`,
+                        background: active ? "#ffb347" : "rgba(255,179,71,0.45)",
+                        boxShadow: active ? "0 0 6px #ffb347" : "none",
+                      }}
+                    />
                   </span>
                 </button>
               );
