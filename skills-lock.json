@@ -24,6 +24,11 @@
       "sourceType": "github",
       "skillPath": "skills/review-animations/SKILL.md",
       "computedHash": "ca04aaa0a815f05e0910ded8fedbfbdfe0acdec8f52dfbb88277890070d134d4"
+    },
+    "low-poly": {
+      "source": "artemnovitckii/claude-animation-skills",
+      "sourceType": "github",
+      "skillPath": "skills/low-poly/SKILL.md"
     }
   }
 }

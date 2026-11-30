@@ -35,3 +35,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Low-poly film renderer (run `bash .agents/kit/setup.sh` to rebuild)
+.agents/kit/node_modules
+.agents/kit/vendor
+.agents/kit/snapshots
+.agents/film/**/.work
+.agents/film/**/*.snaps
+.agents/**/__pycache__

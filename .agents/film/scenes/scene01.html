@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:700;src:url(fonts/inter-700-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#07080c}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#07080c;font-family:'Inter',sans-serif}
+#c{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.cap{position:absolute;left:120px;right:120px;bottom:120px;text-align:center;font:700 68px/1.1 'Inter';color:#fff21a;letter-spacing:.05em;
+  visibility:hidden;white-space:nowrap;
+  text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 -3px 0 #000,0 3px 0 #000,-3px 0 0 #000,3px 0 0 #000,0 4px 0 #000}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1920" data-height="1080">
+<canvas id="c" width="1920" height="1080"></canvas>
+<div class="cap" id="cap1"></div>
+<div class="cap" id="cap2"></div>
+<script type="module">
+import * as THREE from "three";
+
+// Scene 1 — "In the spring of 2026, a new kind of exchange opened its doors."
+// PS1/N64-era low-poly: internal 640x360 upscaled with nearest-neighbour;
+// vertex snapping + 15-bit Bayer dither.
+const SPEC = __SPEC__;
+const RW = 1920, RH = 1080, DUR = Number(document.getElementById('root').dataset.duration);
+document.getElementById('cap1').textContent = SPEC.lines[0] || '';
+document.getElementById('cap2').textContent = SPEC.lines[1] || '';
+
+let seed = 7318;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const lerp = (a, b, k) => a + (b - a) * k;
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
+renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
+const scene = new THREE.Scene();
+const FOG = 0x0a0e18;
+scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.Fog(FOG, 60, 220);
+const camera = new THREE.PerspectiveCamera(42, RW / RH, 0.1, 400);
+
+// ------------------------------------------------------------ PS1 shader patch
+const SNX = (320 / 2).toFixed(1), SNY = (180 / 2).toFixed(1);
+function ps1(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (gl_Position.w > 0.0) { vec2 sn = vec2(${SNX}, ${SNY});
+        gl_Position.xy = floor(gl_Position.xy / gl_Position.w * sn + 0.5) / sn * gl_Position.w; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      { const float BY[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+        ivec2 q = ivec2(mod(gl_FragCoord.xy, 4.0));
+        float th = (BY[q.x + q.y * 4] + 0.5) / 16.0 - 0.5;
+        gl_FragColor.rgb = clamp(floor(gl_FragColor.rgb * 31.0 + th + 0.5) / 31.0, 0.0, 1.0); }`);
+  };
+  m.customProgramCacheKey = () => 'ps1';
+  return m;
+}
+const lam  = (o) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)));
+const basic = (o) => ps1(new THREE.MeshBasicMaterial(o));
+
+// ------------------------------------------------------------ Lighting
+scene.add(new THREE.AmbientLight(0x3a4252, 0.6));
+scene.add(new THREE.HemisphereLight(0x3d5276, 0x120914, 0.8));
+const key = new THREE.DirectionalLight(0xffd79a, 0.9); key.position.set(-60, 90, 40); scene.add(key);
+const rim = new THREE.DirectionalLight(0x38bdf8, 0.55); rim.position.set(60, 30, -60); scene.add(rim);
+
+// ------------------------------------------------------------ Ground
+scene.add(Object.assign(new THREE.Mesh(
+  new THREE.PlaneGeometry(600, 600, 1, 1), lam({ color: 0x090c15 })
+), { rotation: new THREE.Euler(-Math.PI / 2, 0, 0) }));
+
+// ------------------------------------------------------------ Tower window texture for a given (w, h) footprint.
+// We paint it directly onto the tower material so there is no overlapping wrapper box.
+function windowTex(w, h, tall) {
+  const cols = Math.max(3, Math.round(w * 2.5));
+  const rows = Math.max(6, Math.round(h * 2.5));
+  const cw = 32, ch = 32;
+  const c = document.createElement('canvas');
+  c.width = cols * cw; c.height = rows * ch;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0a0e18'; g.fillRect(0, 0, c.width, c.height);
+  // vertical structural stripe lines so the window grid reads
+  g.fillStyle = '#121628';
+  for (let i = 1; i < cols; i++) g.fillRect(i * cw - 2, 0, 4, c.height);
+  for (let r = 1; r < rows; r++) g.fillRect(0, r * ch - 2, c.width, 4);
+  // windows: amber ambient, some cool blue, some off
+  for (let r = 0; r < rows; r++) {
+    for (let i = 0; i < cols; i++) {
+      const on = rnd();
+      if (on < 0.35) continue;
+      const amber = rnd() < 0.72;
+      g.fillStyle = amber ? '#ffc27d' : '#88c6ff';
+      const pad = 6;
+      g.fillRect(i * cw + pad, r * ch + pad, cw - 2 * pad, ch - 2 * pad);
+      // a faint inner glow row
+      if (amber && on > 0.9) { g.fillStyle = '#f0a04b'; g.fillRect(i * cw + pad, r * ch + ch - pad - 4, cw - 2 * pad, 2); }
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}
+
+function tower(x, z, w, d, h, roof) {
+  const tex = windowTex(w, h, true);
+  const texSide = windowTex(d, h, true);
+  // six faces: +X, -X, +Y, -Y, +Z, -Z
+  const matSide = basic({ map: texSide });
+  const matFront = basic({ map: tex });
+  const matTop = lam({ color: 0x14192a });
+  const materials = [matSide, matSide, matTop, matTop, matFront, matFront];
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials);
+  m.position.set(x, h / 2, z);
+  scene.add(m);
+  if (roof) {
+    const r = new THREE.Mesh(
+      new THREE.ConeGeometry(Math.min(w, d) * 0.45, Math.min(w, d) * 0.5, 4),
+      lam({ color: roof }),
+    );
+    r.position.set(x, h + Math.min(w, d) * 0.25, z);
+    r.rotation.y = Math.PI / 4;
+    scene.add(r);
+  }
+  return m;
+}
+
+// ------------------------------------------------------------ Hero tower (centre, tallest), ticker ring around its mid-section.
+const HERO_H = 44;
+const hero = tower(0, 0, 6, 6, HERO_H, 0xf0a04b);
+// amber glass sheath, slightly larger, translucent
+const glass = new THREE.Mesh(
+  new THREE.BoxGeometry(6.6, HERO_H, 6.6),
+  ps1(new THREE.MeshLambertMaterial({ color: 0xf0a04b, transparent: true, opacity: 0.16, flatShading: true })),
+);
+glass.position.y = HERO_H / 2; scene.add(glass);
+
+// ------------------------------------------------------------ Supporting skyline
+// A ring of towers around the hero, varied in size, taller near the back
+const POS = [];
+for (let r = 1; r <= 4; r++) {
+  const count = 10 + r * 6;
+  for (let i = 0; i < count; i++) {
+    const a = (i + rnd() * 0.5) / count * Math.PI * 2;
+    const rad = r * 9 + rnd() * 3;
+    POS.push([Math.cos(a) * rad, Math.sin(a) * rad, r]);
+  }
+}
+for (const [x, z, r] of POS) {
+  const w = 2.4 + rnd() * 2.8;
+  const d = 2.4 + rnd() * 2.8;
+  const h = (r === 1 ? 6 : r === 2 ? 10 : r === 3 ? 16 : 22) + rnd() * 12;
+  tower(x, z, w, d, h);
+}
+
+// Low rooftop shapes next to the camera to add parallax when it lifts.
+for (let i = 0; i < 14; i++) {
+  const a = rnd() * Math.PI * 2;
+  const rad = 10 + rnd() * 6;
+  tower(Math.cos(a) * rad, Math.sin(a) * rad, 2 + rnd() * 2, 2 + rnd() * 2, 3 + rnd() * 5);
+}
+
+// ------------------------------------------------------------ Amber ticker ring circling the hero tower
+const tickerText = "ARCHITECT · INFERENCE · COMPUTE · COMMODITIES · CURRENCIES · 2026 · ";
+function tickerTex() {
+  const c = document.createElement('canvas');
+  c.width = 2048; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0a0e18'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#ffc27d';
+  g.font = 'bold 56px "Courier New", monospace';
+  g.textBaseline = 'middle';
+  const w = g.measureText(tickerText).width;
+  for (let x = 0; x < c.width + w; x += w) g.fillText(tickerText, x, c.height / 2 + 2);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  return t;
+}
+const ringGroup = new THREE.Group();
+const ring = new THREE.Mesh(
+  new THREE.CylinderGeometry(10, 10, 2.4, 64, 1, true),
+  ps1(new THREE.MeshBasicMaterial({ map: tickerTex(), side: THREE.DoubleSide, transparent: true })),
+);
+ring.position.y = HERO_H * 0.72;
+ringGroup.add(ring);
+// thin inner emissive rim so it glows under the warm key light
+const rim2 = new THREE.Mesh(
+  new THREE.TorusGeometry(10, 0.15, 6, 48),
+  basic({ color: 0xffc27d }),
+);
+rim2.position.y = HERO_H * 0.72 - 1.3; rim2.rotation.x = Math.PI / 2;
+ringGroup.add(rim2);
+const rim3 = rim2.clone(); rim3.position.y = HERO_H * 0.72 + 1.3; ringGroup.add(rim3);
+scene.add(ringGroup);
+
+// ------------------------------------------------------------ Moon and stars
+const moon = new THREE.Mesh(new THREE.CircleGeometry(4, 20), basic({ color: 0xffe9b5 }));
+moon.position.set(-60, 60, -140); scene.add(moon);
+for (let i = 0; i < 160; i++) {
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.35), basic({ color: 0xffffff }));
+  s.position.set((rnd() - 0.5) * 260, 25 + rnd() * 55, -120 - rnd() * 60);
+  scene.add(s);
+}
+
+// ------------------------------------------------------------ Camera path (high-angle reveal into a dolly pull-back)
+// Three keyframes: low tilt-up (reveal city) → mid-high orbit → final wide
+const A = { pos: new THREE.Vector3(26, 8, 36), look: new THREE.Vector3(0, 10, 0) };
+const B = { pos: new THREE.Vector3(40, 22, 48), look: new THREE.Vector3(0, 22, 0) };
+const C = { pos: new THREE.Vector3(58, 36, 70), look: new THREE.Vector3(0, 28, 0) };
+const cp = new THREE.Vector3(), ct = new THREE.Vector3();
+function cameraAt(t) {
+  const a = smooth(0, 5.5, t);
+  const b = smooth(5, DUR - 0.5, t);
+  cp.lerpVectors(A.pos, B.pos, a).lerp(C.pos, b);
+  ct.lerpVectors(A.look, B.look, a).lerp(C.look, b);
+  camera.position.copy(cp); camera.lookAt(ct);
+}
+
+// ------------------------------------------------------------ Render loop — hyperframes drives the clock
+const cap1El = document.getElementById('cap1');
+const cap2El = document.getElementById('cap2');
+function stateAt(t) {
+  t = Math.max(0, Math.min(t, DUR - 0.001));
+  cameraAt(t);
+  ringGroup.rotation.y = -t * 0.16;
+  glass.material.opacity = 0.16 + Math.sin(t * 5.2) * 0.04;
+  cap1El.style.visibility = (t >= 1.1 && t < 7.8) ? 'visible' : 'hidden';
+  cap2El.style.visibility = (t >= 8.2) ? 'visible' : 'hidden';
+  camera.updateMatrixWorld();
+}
+function renderAt(t) { stateAt(t); renderer.render(scene, camera); }
+window.addEventListener('hf-seek', (e) => stateAt(e.detail.time));
+window.__hfThreeRender = () => renderer.render(scene, camera);
+renderAt(window.__hfThreeTime || 0);
+</script>
+</div>
+</body></html>
