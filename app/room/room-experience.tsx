@@ -12,6 +12,7 @@ import { type PanelId } from "./layout";
 import { ALL_INTERACTABLES } from "./world";
 import { room, useRoom } from "./store";
 import { visit } from "./tour";
+import { panelFromPath, useRoomUrlSync } from "./deep-links";
 import { Coach, hasSeenIntro, HudBadge, IdCard, LoadingScreen, markIntroSeen } from "./intro/intro";
 import { JobsView } from "./panels/jobs-view";
 import { AppPanel } from "./panels/app-panel";
@@ -120,11 +121,12 @@ function useRouteSync() {
   }, [active, onBlog, router]);
 }
 
-export function RoomExperience({ posts, children }: { posts: PostSummary[]; children?: ReactNode }) {
+export function RoomExperience({ posts, children }: { posts?: PostSummary[]; children?: ReactNode }) {
   useRoomHotkeys();
   useRouteSync();
+  useRoomUrlSync();
   const pathname = usePathname() ?? "/";
-  const deepLink = pathname.startsWith("/blog");
+  const deepLink = pathname.startsWith("/blog") || panelFromPath(pathname) !== null;
   const stage = useRoom((s) => s.stage);
   const ready = useRoom((s) => s.ready);
   const filmPlaying = useRoom((s) => s.filmPlaying);
@@ -191,7 +193,7 @@ export function RoomExperience({ posts, children }: { posts: PostSummary[]; chil
           {QUICK.map(({ id, label, Icon }) => (
             <button key={id} onClick={() => room.use(id)} className="glass-btn px-2.5 py-1.5 text-[13px] sm:px-3">
               <Icon size={15} strokeWidth={1.8} className="opacity-80" />
-              <span className="hidden md:inline">{label}</span>
+              <span className="font-hand hidden md:inline">{label}</span>
               <span className="sr-only md:hidden">{label}</span>
             </button>
           ))}
@@ -294,7 +296,7 @@ export function RoomExperience({ posts, children }: { posts: PostSummary[]; chil
         <span>scroll to zoom</span>
       </div>
 
-      <AnimatePresence>{active && renderPanel(active, posts, arg)}</AnimatePresence>
+      <AnimatePresence>{active && renderPanel(active, posts ?? [], arg)}</AnimatePresence>
 
 
       {/* the music player: stays up over panels so a playing video is always visible,

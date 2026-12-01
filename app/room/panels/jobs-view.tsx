@@ -147,7 +147,7 @@ function DocumentStack({ selected, onSelect }: { selected: DocId; onSelect: (id:
   const pile: DocId[] = [selected, ...tabs.map((t) => t.id).filter((id) => id !== selected)];
 
   return (
-    <div className="kraft-board relative rounded-[10px] p-3 sm:p-4">
+    <div className="kraft-board relative min-w-0 overflow-x-clip rounded-[10px] p-3 sm:p-4">
       <div className="flex items-baseline justify-between gap-3 px-1">
         <p className="font-marker text-[22px] leading-none sm:text-[26px]">The pile</p>
         <p className="font-hand hidden text-[14px] opacity-70 sm:block">Pull a tab, or use ← →</p>
@@ -465,7 +465,7 @@ function Dossier({
             style={{ "--tape": color, transform: "rotate(4deg)" } as React.CSSProperties}
             aria-hidden
           />
-          <div className="legal-sheet">
+          <div className="legal-sheet min-w-0">
             <div className="relative grid gap-10 pb-8 pl-[calc(var(--m)+18px)] pr-5 pt-10 sm:pr-9 md:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] md:gap-0">
               {c && (
                 <div className="md:col-span-2">
@@ -542,7 +542,7 @@ export function JobsView({ onClose, initial }: { onClose: () => void; initial?: 
 
   return (
     <CloseUpShell title="Past jobs" hint={`${chapters.length} roles across blockchain, AI and community. Pull a tab, or use ← →.`} onClose={onClose}>
-      <div className="mx-auto grid max-w-[1080px] gap-4">
+      <div className="mx-auto grid max-w-[1080px] grid-cols-1 gap-4">
         <DocumentStack selected={selected} onSelect={select} />
         <Dossier
           id={selected}

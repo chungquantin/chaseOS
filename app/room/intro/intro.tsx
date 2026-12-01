@@ -35,8 +35,8 @@ const STEPS = [
 ];
 
 const DOOR = {
-  day: "bg-[linear-gradient(180deg,#ffffff,#e5e5e5)]",
-  night: "bg-[linear-gradient(180deg,#171717,#000000)]",
+  day: "bg-[linear-gradient(180deg,#f4ecd9,#ddcba4)]",
+  night: "bg-[linear-gradient(180deg,#2c2314,#141008)]",
 };
 
 /**
@@ -81,12 +81,25 @@ export function LoadingScreen({ ready, mood, onDone }: { ready: boolean; mood: M
   const dark = mood === "night";
 
   return (
-    <div className="fixed inset-0 z-[60]" aria-busy={!opening} aria-label="Loading the room">
+    <div
+      className={`load-root fixed inset-0 z-[60] ${dark ? "load-night" : "load-day"}`}
+      aria-busy={!opening}
+      aria-label="Loading the room"
+    >
+      {/* shared hand-drawn roughen filter: every paper cutout wobbles like scissors cut it */}
+      <svg className="absolute h-0 w-0" aria-hidden>
+        <defs>
+          <filter id="paper-rough">
+            <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="7" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
       {/* two doors */}
       {[0, 1].map((side) => (
         <motion.div
           key={side}
-          className={`absolute inset-y-0 w-1/2 ${door} ${side ? "right-0" : "left-0"}`}
+          className={`door-card absolute inset-y-0 w-1/2 ${door} ${side ? "right-0" : "left-0"}`}
           style={{ transformOrigin: side ? "right center" : "left center" }}
           animate={opening ? { x: side ? "102%" : "-102%", rotateY: side ? -25 : 25 } : { x: 0 }}
           transition={{ duration: 0.95, ease: [0.7, 0, 0.2, 1], delay: 0.15 }}
@@ -94,7 +107,7 @@ export function LoadingScreen({ ready, mood, onDone }: { ready: boolean; mood: M
         >
           {/* seam where the doors meet */}
           <span
-            className={`absolute inset-y-0 w-px ${dark ? "bg-white/15" : "bg-black/10"} ${side ? "left-0" : "right-0"}`}
+            className={`absolute inset-y-0 w-px ${dark ? "bg-[#c9a877]/20" : "bg-black/10"} ${side ? "left-0" : "right-0"}`}
             style={{ maskImage: "linear-gradient(to bottom, black, transparent 28%, transparent 72%, black)" }}
           />
         </motion.div>
@@ -117,17 +130,21 @@ export function LoadingScreen({ ready, mood, onDone }: { ready: boolean; mood: M
 
       {/* centre: me at work + progress */}
       <motion.div
-        className={`absolute inset-0 flex flex-col items-center justify-center pb-[14vh] ${dark ? "text-[#f5f5f5]" : "text-[#0a0a0a]"}`}
+        className={`absolute inset-0 flex flex-col items-center justify-center pb-[14vh] ${dark ? "text-[#f0e6cf]" : "text-[#2a2016]"}`}
         animate={opening ? { opacity: 0, scale: 0.96 } : { opacity: 1 }}
         transition={{ duration: 0.25 }}
       >
         <Workbench dark={dark} />
-        <p className="font-display mt-5 text-[26px] leading-none">Tin Chung</p>
-        <div className={`relative mt-4 h-[3px] w-56 overflow-hidden rounded-full ${dark ? "bg-white/15" : "bg-black/10"}`}>
-          <div className="lc-bar absolute inset-0 rounded-full bg-[var(--lamp)]" />
-          <div className={`absolute inset-0 bg-[var(--lamp)] transition-opacity duration-300 ${done ? "opacity-100" : "opacity-0"}`} />
+        <p className="font-marker load-title mt-5 text-[26px] leading-none">Tin Chung</p>
+        <div className={`relative mt-4 h-[13px] w-56 ${dark ? "opacity-90" : ""}`}>
+          {/* washi tape rail */}
+          <div className={`absolute inset-x-0 top-[5px] h-[3px] rounded-[1px] ${dark ? "bg-[#8a6f4a]/40" : "bg-[#6b5836]/20"}`} />
+          <div className="lc-bar absolute inset-x-0 top-[3px] h-[7px] origin-left bg-[var(--lamp)]" />
+          <div className={`load-tape absolute -left-2 top-0 h-[13px] w-4 ${dark ? "bg-[#e8d5a8]/25" : "bg-[#e8d5a8]/70"}`} />
+          <div className={`load-tape absolute -right-2 top-0 h-[13px] w-4 ${dark ? "bg-[#e8d5a8]/25" : "bg-[#e8d5a8]/70"}`} />
+          <div className={`absolute inset-0 top-[3px] h-[7px] origin-left bg-[var(--lamp)] transition-opacity duration-300 ${done ? "opacity-100" : "opacity-0"}`} />
         </div>
-        <div className="mt-3 h-5 overflow-hidden text-[13px] opacity-75">
+        <div className="font-hand relative z-10 mt-3 h-5 overflow-hidden text-[14px] font-semibold opacity-90">
           <AnimatePresence mode="wait">
             <motion.p key={done ? "done" : step} initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -12, opacity: 0 }} transition={{ duration: 0.2 }}>
               {done ? "come on in" : `${STEPS[step]}…`}
@@ -135,6 +152,9 @@ export function LoadingScreen({ ready, mood, onDone }: { ready: boolean; mood: M
           </AnimatePresence>
         </div>
       </motion.div>
+
+      {/* papercraft treatment over everything: paper grain, fibers, deckle shadow */}
+      <div className="load-film" aria-hidden />
     </div>
   );
 }
@@ -147,10 +167,13 @@ const seeded = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-/** A tileable strip of flat-shaded towers with lit windows, as an SVG data URI. */
+/** A tileable strip of flat-shaded towers with lit windows, as an SVG data URI.
+ *  The whole strip passes through a displacement filter baked into the SVG,
+ *  so the cut-paper towers get hand-wobbled edges when the image rasterizes. */
 function skylineUri(seed: number, w: number, h: number, minH: number, maxH: number, body: string, lit: string, litChance: number) {
   const r = seeded(seed);
   let s = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>`;
+  s += `<filter id='w' x='-4%' y='-4%' width='108%' height='108%'><feTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='2' seed='${seed}' stitchTiles='stitch'/><feDisplacementMap in='SourceGraphic' scale='3'/></filter><g filter='url(#w)'>`;
   let x = 0;
   while (x < w) {
     const bw = Math.min(w - x, Math.round(28 + r() * 70));
@@ -201,12 +224,12 @@ function skylineUri(seed: number, w: number, h: number, minH: number, maxH: numb
     }
     x += bw;
   }
-  s += "</svg>";
+  s += "</g></svg>";
   return `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 }
 
-/** Hand-placed constellations + a sparse scatter. */
-function starsUri(seed: number, w: number, h: number) {
+/** Hand-placed constellations + a sparse scatter, all on warm starlight. */
+function starsUri(seed: number, w: number, h: number, tint = "#fff") {
   const r = seeded(seed);
   let s = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>`;
 
@@ -216,7 +239,7 @@ function starsUri(seed: number, w: number, h: number) {
     const y = Math.round(r() * h * 0.85);
     const z = r() < 0.15 ? 2 : 1;
     const o = (0.35 + r() * 0.45).toFixed(2);
-    s += `<rect x='${x}' y='${y}' width='${z}' height='${z}' fill='#fff' opacity='${o}'/>`;
+    s += `<rect x='${x}' y='${y}' width='${z}' height='${z}' fill='${tint}' opacity='${o}'/>`;
   }
 
   // a handful of bright stars with a tiny 4-point glint
@@ -226,9 +249,9 @@ function starsUri(seed: number, w: number, h: number) {
     const y = 40 + Math.round(r() * (h * 0.6));
     const rad = 1.4 + r() * 1.2;
     brights.push({ x, y, r: rad });
-    s += `<circle cx='${x}' cy='${y}' r='${rad}' fill='#fff' opacity='0.95'/>`;
+    s += `<circle cx='${x}' cy='${y}' r='${rad}' fill='${tint}' opacity='0.95'/>`;
     const g = rad + 3.5;
-    s += `<polygon points='${x},${y - g} ${x + 1},${y - 1} ${x + g},${y} ${x + 1},${y + 1} ${x},${y + g} ${x - 1},${y + 1} ${x - g},${y} ${x - 1},${y - 1}' fill='#fff' opacity='0.5'/>`;
+    s += `<polygon points='${x},${y - g} ${x + 1},${y - 1} ${x + g},${y} ${x + 1},${y + 1} ${x},${y + g} ${x - 1},${y + 1} ${x - g},${y} ${x - 1},${y - 1}' fill='${tint}' opacity='0.5'/>`;
   }
 
   // thin lines connecting a few nearby bright stars — constellation hint
@@ -237,7 +260,7 @@ function starsUri(seed: number, w: number, h: number) {
     const b = brights[i + 1];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     if (d < 160) {
-      s += `<line x1='${a.x}' y1='${a.y}' x2='${b.x}' y2='${b.y}' stroke='#fff' stroke-opacity='0.1' stroke-width='1'/>`;
+      s += `<line x1='${a.x}' y1='${a.y}' x2='${b.x}' y2='${b.y}' stroke='${tint}' stroke-opacity='0.12' stroke-width='1'/>`;
     }
   }
 
@@ -261,14 +284,14 @@ function Backdrop({ dark }: { dark: boolean }) {
     () =>
       dark
         ? {
-            far: skylineUri(11, 1100, 260, 70, 190, "#1f1f1f", "#e5e5e5", 0.12),
-            near: skylineUri(23, 900, 230, 60, 170, "#0a0a0a", "#ffc27d", 0.3),
-            starsA: starsUri(5, 1000, 560),
-            starsB: starsUri(9, 1000, 560),
+            far: skylineUri(11, 1100, 260, 70, 190, "#332a20", "#ffd9a0", 0.12),
+            near: skylineUri(23, 900, 230, 60, 170, "#120e09", "#ffbe78", 0.3),
+            starsA: starsUri(5, 1000, 560, "#f5e3c2"),
+            starsB: starsUri(9, 1000, 560, "#f5e3c2"),
           }
         : {
-            far: skylineUri(11, 1100, 260, 70, 190, "#d9d9d9", "#ffffff", 0.14),
-            near: skylineUri(23, 900, 230, 60, 170, "#b5b5b5", "#ffffff", 0.3),
+            far: skylineUri(11, 1100, 260, 70, 190, "#cfc2a4", "#fff7e6", 0.14),
+            near: skylineUri(23, 900, 230, 60, 170, "#a89a7d", "#fff7e6", 0.3),
             starsA: "",
             starsB: "",
           },
@@ -313,9 +336,9 @@ function Backdrop({ dark }: { dark: boolean }) {
 }
 
 const CHIPS = [
-  { t: "fn main()", c: "#ffc27d", x: 10, y: 86, dx: -14, delay: 0 },
-  { t: "0x7a3f", c: "#fafafa", x: 54, y: 58, dx: -6, delay: 1.1 },
-  { t: "// shipping", c: "#d4d4d4", x: 198, y: 94, dx: 10, delay: 2.2 },
+  { t: "fn main()", c: "#ffc27d", x: 10, y: 86, dx: -14, delay: 0, rot: -4 },
+  { t: "0x7a3f", c: "#fdf3da", x: 54, y: 58, dx: -6, delay: 1.1, rot: 3 },
+  { t: "// shipping", c: "#e8d5a8", x: 198, y: 94, dx: 10, delay: 2.2, rot: -2 },
 ];
 
 /**
@@ -329,57 +352,97 @@ function Workbench({ dark }: { dark: boolean }) {
       <div className="lc-floor" />
 
       {CHIPS.map((c, i) => (
-        <span key={i} className="lc-chip" style={{ left: c.x, top: c.y, color: c.c, animationDelay: `${c.delay}s`, ["--dx" as string]: `${c.dx}px` }}>
+        <span key={i} className="lc-chip load-scrap font-hand" style={{ left: c.x, top: c.y, color: c.c, animationDelay: `${c.delay}s`, ["--dx" as string]: `${c.dx}px`, ["--rot" as string]: `${c.rot}deg` }}>
           {c.t}
         </span>
       ))}
 
-      {/* plant */}
-      <div className="lc-plant">
+      {/* plant — felt scraps for leaves, paper pot */}
+      <div className="lc-plant paper-rough">
         <span className="lc-leaf lc-leaf-a" />
         <span className="lc-leaf lc-leaf-b" />
         <span className="lc-leaf lc-leaf-c" />
         <span className="lc-pot pb" />
       </div>
 
-      {/* character */}
-      <div className="lc-body">
-        <span className="lc-torso pb">
-          <i className="lc-pocket" />
-        </span>
-        <span className="lc-collar pb" />
-        <span className="lc-arm lc-arm-l pb">
-          <i className="lc-hand pb" />
-        </span>
-        <span className="lc-arm lc-arm-r pb">
-          <i className="lc-hand pb" />
-        </span>
-        <div className="lc-head">
-          <span className="lc-skin pb" />
-          <span className="lc-spill" />
-          <span className="lc-hair lc-hair-cap pb" />
-          <span className="lc-hair lc-hair-l pb" />
-          <span className="lc-hair lc-hair-r pb" />
-          <span className="lc-hair lc-fringe pb" />
-          <span className="lc-cheek lc-cheek-l" />
-          <span className="lc-cheek lc-cheek-r" />
-          <span className="lc-lens lc-lens-l">
-            <i className="lc-eye"><b /></i>
-          </span>
-          <span className="lc-lens lc-lens-r">
-            <i className="lc-eye"><b /></i>
-          </span>
-          <span className="lc-bridge" />
-          <span className="lc-smile" />
-        </div>
-      </div>
+      {/* character — one cut-paper figure, faceted planes like a papercraft kit */}
+      <svg className="lc-body lc-svg paper-rough" viewBox="0 0 280 236" width={280} height={236} aria-hidden>
+        <defs>
+          <radialGradient id="lamp-glow" cx="50%" cy="58%" r="62%">
+            <stop offset="0%" stopColor="rgba(255,194,125,0.5)" />
+            <stop offset="68%" stopColor="rgba(255,194,125,0.14)" />
+            <stop offset="100%" stopColor="rgba(255,194,125,0)" />
+          </radialGradient>
+        </defs>
 
-      {/* desk */}
-      <span className="lc-desk pb" />
-      <span className="lc-desk-front pb" />
+        {/* torso: four sweater planes + amber pocket */}
+        <g className="lc-torso">
+          <polygon points="106,120 174,120 192,150 192,206 88,206 88,150" fill="#2b2620" />
+          <polygon points="122,120 158,120 172,206 108,206" fill="#353029" />
+          <polygon points="106,120 122,120 108,206 88,206 88,150" fill="#221d18" />
+          <polygon points="158,120 174,120 192,150 192,206 172,206" fill="#221d18" />
+          <polygon points="112,182 168,182 164,204 116,204" fill="#e8b06c" />
+          <polygon points="112,182 140,182 140,204 116,204" fill="#f0be7f" />
+        </g>
+
+        {/* collar under the chin */}
+        <polygon points="118,110 162,110 166,128 114,128" fill="#191511" />
+
+        {/* left arm: two sleeve planes, cuff, paper-ball hand — tucked close */}
+        <g className="lc-arm-l">
+          <polygon points="88,128 102,128 97,168 86,166" fill="#35302a" />
+          <polygon points="88,128 94,127 94,166 86,166" fill="#221d18" />
+          <polygon points="86,164 99,166 99,175 86,173" fill="#1d1813" />
+          <polygon points="98,182 97,191 90,196 83,193 80,186 83,179 90,176 96,178" fill="#f0c79a" />
+          <polygon points="97,191 90,196 93,185 98,182" fill="#d8a87c" opacity="0.4" />
+        </g>
+
+        {/* right arm: mirror of the left */}
+        <g className="lc-arm-r">
+          <polygon points="178,128 192,128 194,166 183,168" fill="#35302a" />
+          <polygon points="186,128 192,127 194,166 186,166" fill="#221d18" />
+          <polygon points="181,166 194,164 194,173 181,175" fill="#1d1813" />
+          <polygon points="182,182 183,191 190,196 197,193 200,186 197,179 190,176 184,178" fill="#f0c79a" />
+          <polygon points="183,191 190,196 187,185 182,182" fill="#d8a87c" opacity="0.4" />
+        </g>
+
+        {/* head: a faceted paper ball with scissor-cut hair */}
+        <g className="lc-head">
+          <polygon points="114,28 166,28 184,50 188,76 176,102 156,114 124,114 104,102 92,76 96,50" fill="#f0c79a" />
+          <polygon points="114,28 96,50 92,76 104,102 124,114 120,70" fill="#d8a87c" opacity="0.35" />
+          <polygon points="166,28 184,50 188,76 176,102 156,114 160,70" fill="#f7d9b6" opacity="0.5" />
+          <ellipse className="lc-spill" cx="140" cy="84" rx="54" ry="50" fill="url(#lamp-glow)" />
+          {/* hair: cap, sheen plane, side locks, fringe chunk */}
+          <polygon points="112,26 168,26 186,50 188,62 152,52 116,56 92,62 94,50" fill="#241c11" />
+          <polygon points="130,24 158,24 180,46 186,56 156,40" fill="#322719" />
+          <polygon points="92,60 102,56 100,102 92,88" fill="#1d150c" />
+          <polygon points="188,60 178,56 180,102 188,88" fill="#1d150c" />
+          <polygon points="124,44 158,42 164,56 138,62 118,54" fill="#2e2418" />
+          {/* round paper glasses */}
+          <circle cx="119" cy="78" r="15" fill="rgba(255,255,255,0.35)" stroke="#241c11" strokeWidth="3.5" />
+          <circle cx="161" cy="78" r="15" fill="rgba(255,255,255,0.35)" stroke="#241c11" strokeWidth="3.5" />
+          <path d="M134 76 h12" stroke="#241c11" strokeWidth="3.5" />
+          <path d="M104 76 L96 72 M176 76 L186 72" stroke="#241c11" strokeWidth="3" strokeLinecap="round" />
+          {/* eyes read and blink */}
+          <g className="lc-eye">
+            <ellipse className="lc-pupil" cx="119" cy="80" rx="4.5" ry="7" fill="#241c11" />
+            <ellipse className="lc-pupil" cx="161" cy="80" rx="4.5" ry="7" fill="#241c11" />
+            <circle cx="117" cy="77" r="1.7" fill="#fdf6e6" />
+            <circle cx="159" cy="77" r="1.7" fill="#fdf6e6" />
+          </g>
+          {/* cheeks + smile */}
+          <polygon points="104,94 110,90 116,94 110,98" fill="#f09a83" opacity="0.8" />
+          <polygon points="164,94 170,90 176,94 170,98" fill="#f09a83" opacity="0.8" />
+          <path d="M131 95 Q140 104 149 95" fill="none" stroke="#b05840" strokeWidth="3" strokeLinecap="round" />
+        </g>
+      </svg>
+
+      {/* desk — a strip of card stock, hand-cut */}
+      <span className="lc-desk pb paper-rough" />
+      <span className="lc-desk-front pb paper-rough" />
 
       {/* mug */}
-      <div className="lc-mug-wrap">
+      <div className="lc-mug-wrap paper-rough">
         <span className="lc-steam" />
         <span className="lc-steam lc-steam-b" />
         <span className="lc-mug pb" />
@@ -409,21 +472,25 @@ function CardFront() {
   return (
     <div className="nb-page">
       <NotebookChrome />
-      <div className="relative flex h-full gap-5 pl-16 pr-6 py-5">
+      {/* portrait: one column, name row on top, ink below; landscape: two columns
+          with the avatar column down the left ruled margin */}
+      {/* mobile: the face scrolls and reserves a sticker-sized clearance at the
+          bottom (the stamp lives outside this element); landscape: static columns */}
+      <div className="nb-front relative flex h-full flex-col gap-2 py-4 pl-10 pr-5 max-[640px]:overflow-y-auto max-[640px]:pb-[180px] sm:flex-row sm:gap-0 sm:gap-5 sm:overflow-visible sm:pl-16 sm:pr-6 sm:py-5">
         {/* avatar + name column */}
-        <div className="flex w-[34%] shrink-0 flex-col items-start justify-between">
+        <div className="flex w-full shrink-0 flex-row items-center justify-between gap-3 sm:w-[34%] sm:flex-col sm:items-start sm:justify-between">
           <div className="flex items-center gap-3">
             <img
               src={idCard.avatar}
               alt={idCard.name}
-              className="size-14 rounded-xl border border-black/10 bg-[#f3eee4] object-cover shadow-sm"
+              className="hidden size-14 rounded-xl border border-black/10 bg-[#f3eee4] object-cover shadow-sm sm:block"
             />
             <div>
-              <p className="font-marker text-[24px] leading-none">{idCard.name}</p>
+              <p className="font-marker text-[20px] leading-none sm:text-[24px]">{idCard.name}</p>
               <p className="font-hand-sc mt-1 text-[12px] uppercase">@{profile.handle}</p>
             </div>
           </div>
-          <div className="font-hand-sc text-[12px] uppercase">
+          <div className="font-hand-sc text-right text-[11px] uppercase sm:text-left sm:text-[12px]">
             <p>Software Engineer</p>
             <p className="mt-0.5">Ho Chi Minh · Remote</p>
           </div>
@@ -432,19 +499,19 @@ function CardFront() {
         {/* body column */}
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-baseline justify-between">
-            <h2 className="font-marker text-[32px] leading-none">About me</h2>
+            <h2 className="font-marker text-[24px] leading-none sm:text-[32px]">About me</h2>
             <span className="font-hand-sc text-[12px] uppercase opacity-70">00 / front</span>
           </header>
-          <p className="font-hand mt-4 text-[18px] leading-[22px]">
+          <p className="font-hand mt-3 text-[15px] leading-[21px] sm:mt-4 sm:text-[18px] sm:leading-[22px]">
             I like understanding things at the level most people skip. Compilers under query
             languages, state machines under blockchains, kernels under databases. When I like
             something, I write my own version of it.
           </p>
-          <p className="font-hand mt-[22px] text-[18px] leading-[22px]">
+          <p className="font-hand mt-3 text-[15px] leading-[21px] sm:mt-4 sm:text-[18px] sm:leading-[22px]">
             That's how I've ended up where I am: writing Rust close to the machine, for data
             systems, blockchains and agents.
           </p>
-          <p className="font-hand mt-auto flex items-center justify-end gap-1 text-[16px] opacity-80">
+          <p className="font-hand mt-auto flex items-center justify-end gap-1 pt-2 text-[14px] opacity-80 sm:pt-0 sm:text-[16px]">
             <span>→</span> chungquantin.com
           </p>
         </div>
@@ -457,29 +524,29 @@ function CardBack() {
   return (
     <div className="nb-page">
       <NotebookChrome />
-      <div className="relative flex h-full flex-col gap-3 pl-14 pr-6 py-5">
+      <div className="nb-back relative flex h-full flex-col gap-2 py-4 pl-10 pr-5 max-[640px]:overflow-visible sm:gap-3 sm:overflow-visible sm:pl-14 sm:pr-6 sm:py-5">
         <header className="flex items-baseline justify-between">
-          <h2 className="font-marker text-[30px] leading-none">About this site</h2>
+          <h2 className="font-marker text-[22px] leading-none sm:text-[30px]">About this site</h2>
           <span className="font-hand-sc text-[12px] uppercase opacity-70">01 / back</span>
         </header>
 
-        <p className="font-hand mt-2 text-[17px] leading-[1.55]">
+        <p className="font-hand mt-1 text-[14px] leading-[1.5] sm:mt-2 sm:text-[17px] sm:leading-[1.55]">
           This isn't a portfolio, it's a room.
         </p>
-        <p className="font-hand text-[17px] leading-[1.55] opacity-90">
+        <p className="font-hand text-[14px] leading-[1.5] opacity-90 sm:text-[17px] sm:leading-[1.55]">
           I grew up in Ho Chi Minh — the city outside — so I built one. The scooters,
           the roofs, the lit windows at night: those are the streets I know.
         </p>
-        <p className="font-hand text-[17px] leading-[1.55] opacity-90">
+        <p className="font-hand text-[14px] leading-[1.5] opacity-90 sm:text-[17px] sm:leading-[1.55]">
           The room is mine too. The bookshelf holds essays I wrote. The glass case
           holds projects I shipped. The desk is where you'll find my past jobs,
           spread out on paper.
         </p>
-        <p className="font-hand text-[17px] leading-[1.55] opacity-90">
-          Walk around. WASD, or click the floor. Press E on anything that glows.
+        <p className="font-hand text-[14px] leading-[1.5] opacity-90 sm:text-[17px] sm:leading-[1.55]">
+          Walk around. Tap the floor to move, or press E on anything that glows.
         </p>
 
-        <div className="font-hand mt-auto flex items-center justify-between text-[16px] opacity-70">
+        <div className="font-hand mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-2 text-[14px] opacity-70 sm:pt-0 sm:text-[16px]">
           <div className="-ml-1 flex items-center">
             <a
               href={profile.links.linkedin}
@@ -710,8 +777,8 @@ export function IdCard({ onEnter }: { onEnter: () => void }) {
 
           <motion.div
             layoutId="idcard"
-            className="relative"
-            style={{ width: "min(640px, 92vw)", height: "min(360px, calc(92vw * 9 / 16))", perspective: 1400 }}
+            className="nb-idcard relative"
+            style={{ perspective: 1400 }}
             onPointerMove={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
               const lx = (e.clientX - r.left) / r.width;
@@ -736,18 +803,36 @@ export function IdCard({ onEnter }: { onEnter: () => void }) {
                 transition={{ type: "spring", stiffness: 160, damping: 20 }}
               >
                 <div
-                  className="absolute inset-0 overflow-hidden rounded-[10px]"
+                  className="absolute inset-0 overflow-visible"
                   style={{ backfaceVisibility: "hidden", pointerEvents: flipped ? "none" : "auto", zIndex: flipped ? 0 : 1 }}
                 >
-                  <CardFront />
+                  <div className="absolute inset-0 overflow-hidden rounded-[10px]">
+                    <CardFront />
+                  </div>
                   <motion.div className="pointer-events-none absolute inset-0" style={{ background: sheen }} />
                 </div>
                 <div
-                  className="absolute inset-0 overflow-hidden rounded-[10px]"
+                  className="absolute inset-0 overflow-visible rounded-[10px]"
                   style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", pointerEvents: flipped ? "auto" : "none", zIndex: flipped ? 1 : 0 }}
                 >
                   <CardBack />
                 </div>
+              </motion.div>
+
+              {/* the big stamp: a 2D layer OUTSIDE the 3D face stack, so compositor
+                  layers can't clip it. It hangs over the card's bottom-left corner
+                  and fades out while the card flips. */}
+              <motion.div
+                className="pointer-events-none absolute bottom-[-26px] left-[-26px] sm:hidden"
+                animate={{ opacity: flipped ? 0 : 1 }}
+                transition={{ duration: 0.2 }}
+                style={{ zIndex: 5 }}
+              >
+                <span className="block size-[142px] rotate-[-7deg]">
+                  <span className="sticker-flat block h-full w-full">
+                    <img src={idCard.avatar} alt="" />
+                  </span>
+                </span>
               </motion.div>
             </motion.div>
           </motion.div>
@@ -785,19 +870,17 @@ export function HudBadge({ onOpen }: { onOpen: () => void }) {
       layoutId="idcard"
       onClick={onOpen}
       aria-label={`Show ${idCard.name}'s ID card`}
-      className="glass flex items-center gap-3 rounded-[18px] p-1.5 text-left sm:pr-4"
+      className="glass load-scrap relative flex items-center gap-3 rounded-[14px] p-1.5 text-left sm:pr-4"
       transition={{ type: "spring", stiffness: 260, damping: 28 }}
     >
-      <img src={idCard.avatar} alt="" className="size-10 rounded-[13px] object-cover ring-1 ring-white/10" />
+      <span className="sticker relative mt-0.5 -rotate-3">
+        <img src={idCard.avatar} alt="" className="size-11 rounded-[12px] object-cover" />
+      </span>
+      <span className="load-tape absolute -top-1.5 left-7 h-3 w-10 bg-[#d9c191]/60" aria-hidden />
       <span className="hidden sm:block">
-        <span className="font-display block text-[17px] leading-tight">{idCard.name}</span>
-        <span className="mt-0.5 flex items-center gap-2 text-[11.5px] leading-tight opacity-70">
-          {idCard.pillars.map((p) => (
-            <span key={p.key} className="flex items-center gap-1">
-              <span className="size-1.5 rounded-full" style={{ background: p.color }} />
-              {p.label}
-            </span>
-          ))}
+        <span className="font-marker block text-[16px] leading-tight">{idCard.name}</span>
+        <span className="font-hand mt-0.5 block max-w-[240px] text-[13px] font-semibold leading-[1.45]">
+          I build blockchain infrastructure — and write about it.
         </span>
       </span>
     </motion.button>

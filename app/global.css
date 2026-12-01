@@ -880,11 +880,11 @@ table {
   .flow-packet { animation: none; opacity: 0.8; }
 }
 
-/* ===================================================== room UI: lamplight */
+/* ====================================================== room UI: paper craft */
 /*
- * The GUI is made of the room's materials: smoked navy glass lit warm from
- * below by the lamp, paper for documents, lamplight amber for anything you
- * can act on.
+ * The GUI is cut from the room's materials: kraft paper lit warm from below
+ * by the lamp, cream paper by day, lamplight amber for anything you can act
+ * on. Labels are handwritten — the whole interface is a scrapbook on a desk.
  */
 :root {
   --ink: #0a0a0a;
@@ -894,6 +894,8 @@ table {
   --lamp-deep: #f0a04b;
   --paper: #fafafa;
   --brass: #f0a04b;
+  /* paper fiber: a faint turbulence tile shared by every paper surface */
+  --paper-fiber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.94 0 0 0 0 0.8 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
 }
 
 .font-display {
@@ -902,66 +904,77 @@ table {
   font-variation-settings: "SOFT" 60;
 }
 
+/* a chip of cream paper: the same stock as the notebook pages, slightly
+   dimmed by the room's low light at night. Paper has thickness — the
+   0 2px shadow is the edge of the sheet — and it does not blur what's
+   behind it. One ink color in both moods: walnut. */
 .glass {
-  color: var(--mist);
-  background: linear-gradient(180deg, rgba(24, 24, 24, 0.74), rgba(8, 8, 8, 0.82));
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  --paper-ink: #3a2c1a;
+  color: var(--paper-ink);
+  font-family: var(--font-notebook), "Kalam", cursive;
+  background:
+    var(--paper-fiber),
+    linear-gradient(180deg, rgba(233, 220, 190, 0.97), rgba(214, 199, 165, 0.97));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 0;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    inset 0 -14px 26px -22px rgba(255, 194, 125, 0.55),
-    0 4px 0 rgba(0, 0, 0, 0.94),
-    0 5px 0 rgba(255, 194, 125, 0.08),
-    0 22px 40px -18px rgba(0, 0, 0, 0.9);
+    inset 0 1px 0 rgba(255, 252, 240, 0.8),
+    inset 0 -12px 22px -16px rgba(240, 160, 75, 0.3),
+    inset 0 0 18px rgba(140, 105, 55, 0.14),
+    0 2px 0 rgba(122, 100, 62, 0.9),
+    0 14px 28px -16px rgba(0, 0, 0, 0.85);
 }
 [data-mood="day"] .glass {
-  color: #0a0a0a;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(244, 244, 244, 0.7));
-  border-color: rgba(255, 255, 255, 0.55);
+  background:
+    var(--paper-fiber),
+    linear-gradient(180deg, rgba(250, 243, 230, 0.98), rgba(238, 226, 200, 0.98));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    inset 0 -14px 26px -22px rgba(240, 160, 75, 0.4),
-    0 4px 0 #d4d4d4,
-    0 22px 40px -20px rgba(0, 0, 0, 0.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -12px 22px -16px rgba(240, 160, 75, 0.35),
+    0 2px 0 #c3b593,
+    0 14px 28px -18px rgba(0, 0, 0, 0.45);
 }
 
-/* glass controls */
+/* paper controls: a thumb-worn patch on hover, a marker circle when active */
 .glass-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
   border-radius: 999px;
-  color: inherit;
-  opacity: 0.82;
+  font-family: inherit;
+  opacity: 0.9;
   transition: background-color 160ms ease, opacity 160ms ease, box-shadow 160ms ease;
 }
 .glass-btn:hover {
   opacity: 1;
-  background: rgba(255, 255, 255, 0.07);
+  /* a thumb-worn patch — background-color only, the shorthand would wipe
+     the paper fiber + gradient inherited from .glass */
+  background-color: rgba(122, 96, 55, 0.14);
 }
 [data-mood="day"] .glass-btn:hover {
-  background: rgba(255, 255, 255, 0.6);
+  background-color: rgba(122, 96, 55, 0.08);
 }
 .glass-btn[aria-pressed="true"] {
   opacity: 1;
-  color: var(--lamp);
-  box-shadow: inset 0 0 0 1px rgba(255, 194, 125, 0.28);
-  background: rgba(255, 194, 125, 0.09);
+  color: #a65f0c;
+  box-shadow: inset 0 0 0 1.5px rgba(166, 95, 12, 0.45);
 }
 [data-mood="day"] .glass-btn[aria-pressed="true"] {
   color: #a65f0c;
-  box-shadow: inset 0 0 0 1px rgba(166, 95, 12, 0.3);
+  box-shadow: inset 0 0 0 1.5px rgba(166, 95, 12, 0.4);
 }
 
-/* the primary action: an amber keycap that presses into its own edge */
+/* the primary action: a bright amber tape strip that presses into the page */
 .lamp-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   border-radius: 999px;
   color: #1a1206;
+  font-family: var(--font-notebook), "Kalam", cursive;
   font-weight: 600;
+  font-size: 1.02em;
   background: linear-gradient(180deg, #ffd9a6, var(--lamp) 55%, var(--lamp-deep));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.65),
@@ -988,7 +1001,7 @@ table {
     0 6px 16px -6px rgba(255, 170, 80, 0.7);
 }
 
-/* physical keycap */
+/* physical keycap — a little wooden block */
 .keycap {
   display: inline-grid;
   place-items: center;
@@ -996,16 +1009,17 @@ table {
   height: 1.6rem;
   padding: 0 0.35rem;
   border-radius: 0.4rem;
+  font-family: var(--font-notebook), "Kalam", cursive;
   font-size: 11px;
   font-weight: 600;
   color: var(--mist);
-  background: linear-gradient(180deg, #2b2b2b, #161616);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 0 #000, 0 3px 6px -2px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(180deg, #4a3d2c, #2b2114);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 200, 0.18), 0 2px 0 #140d05, 0 3px 6px -2px rgba(0, 0, 0, 0.6);
 }
 [data-mood="day"] .keycap {
-  color: #0a0a0a;
-  background: linear-gradient(180deg, #ffffff, #ececec);
-  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #c4c4c4, 0 3px 6px -2px rgba(0, 0, 0, 0.3);
+  color: #2a2013;
+  background: linear-gradient(180deg, #faf3e2, #e8dcc0);
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #c3b593, 0 3px 6px -2px rgba(0, 0, 0, 0.3);
 }
 
 /* visible keyboard focus everywhere in the room UI */
@@ -1170,195 +1184,45 @@ table {
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.4), transparent);
 }
 
-/* ---- character ---- */
+/* ---- character: one faceted papercraft figure, drawn as inline SVG ----
+   The classes below land on <g> elements; the facet fills live in the JSX
+   so the silhouette stays in one place. */
+
 .lc-body {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
+  overflow: visible;
 }
 .lc-torso {
-  --c: #1e1e1e;
-  left: 84px;
-  top: 118px;
-  width: 112px;
-  height: 90px;
-  border-radius: 34px 34px 8px 8px;
-  transform-origin: 50% 100%;
+  transform-origin: 140px 206px;
   animation: lc-breathe 3s ease-in-out infinite;
 }
-.lc-pocket {
-  position: absolute;
-  left: 34px;
-  top: 52px;
-  width: 44px;
-  height: 18px;
-  border-radius: 4px;
-  background: #ffc27d;
-}
-.lc-collar {
-  --c: #141414;
-  left: 106px;
-  top: 108px;
-  width: 68px;
-  height: 26px;
-  border-radius: 13px;
-}
-.lc-arm {
-  --c: #2a2a2a;
-  top: 126px;
-  width: 24px;
-  height: 72px;
-  border-radius: 12px;
-  transform-origin: 50% 8px;
-  will-change: transform;
-}
 .lc-arm-l {
-  left: 72px;
-  transform: rotate(-11deg);
+  transform-origin: 94px 128px;
   animation: lc-tap-l 0.46s ease-in-out infinite;
 }
 .lc-arm-r {
-  left: 184px;
-  transform: rotate(11deg);
+  transform-origin: 186px 128px;
   animation: lc-tap-r 0.46s ease-in-out infinite 0.23s;
 }
-.lc-hand {
-  --c: #f2c9a0;
-  position: absolute;
-  left: 3px;
-  bottom: -2px;
-  width: 18px;
-  height: 16px;
-  border-radius: 7px;
-}
-
 .lc-head {
-  position: absolute;
-  left: 92px;
-  top: 22px;
-  width: 96px;
-  height: 100px;
-  transform-origin: 50% 90%;
+  transform-origin: 140px 116px;
   animation: lc-head 4s ease-in-out infinite;
   will-change: transform;
 }
-.lc-skin {
-  --c: #f2c9a0;
-  left: 0;
-  top: 18px;
-  width: 96px;
-  height: 80px;
-  border-radius: 30px;
-}
-.lc-spill {
-  left: 0;
-  top: 18px;
-  width: 96px;
-  height: 80px;
-  border-radius: 30px;
-  background: radial-gradient(ellipse at 50% 112%, rgba(var(--lamp-rgb), 0.55), rgba(var(--lamp-rgb), 0) 68%);
-  animation: lc-flicker 2.4s ease-in-out infinite;
-}
-.lc-hair {
-  --c: #1a1a1a;
-}
-.lc-hair-cap {
-  left: -3px;
-  top: 0;
-  width: 102px;
-  height: 36px;
-  border-radius: 20px 20px 14px 14px;
-}
-.lc-hair-l,
-.lc-hair-r {
-  top: 22px;
-  width: 14px;
-  height: 46px;
-  border-radius: 8px;
-}
-.lc-hair-l {
-  left: -5px;
-}
-.lc-hair-r {
-  right: -5px;
-}
-.lc-fringe {
-  left: 46px;
-  top: 22px;
-  width: 42px;
-  height: 17px;
-  border-radius: 6px;
-  transform: rotate(10deg);
-}
-.lc-cheek {
-  top: 72px;
-  width: 15px;
-  height: 9px;
-  border-radius: 4px;
-  background: #f59f8b;
-  opacity: 0.85;
-}
-.lc-cheek-l {
-  left: 7px;
-}
-.lc-cheek-r {
-  right: 7px;
-}
-.lc-lens {
-  top: 40px;
-  width: 31px;
-  height: 31px;
-  border-radius: 50%;
-  border: 3px solid #1b1b1b;
-  background: rgba(255, 255, 255, 0.6);
-  box-sizing: border-box;
-  overflow: hidden;
-}
-.lc-lens-l {
-  left: 13px;
-}
-.lc-lens-r {
-  left: 52px;
-}
 .lc-eye {
-  position: absolute;
-  inset: 0;
   animation: lc-read 5s ease-in-out infinite;
 }
-.lc-eye b {
-  position: absolute;
-  left: 8px;
-  top: 4px;
-  width: 9px;
-  height: 14px;
-  border-radius: 4px;
-  background: #1b1b1b;
-  transform-origin: 50% 60%;
+.lc-pupil {
+  transform-origin: 20px 20px;
   animation: lc-blink 4.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
 }
-.lc-eye b::after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 2px;
-  width: 3px;
-  height: 4px;
-  border-radius: 2px;
-  background: #fff;
-}
-.lc-bridge {
-  left: 43px;
-  top: 52px;
-  width: 10px;
-  height: 3px;
-  background: #1b1b1b;
-}
-.lc-smile {
-  left: 37px;
-  top: 76px;
-  width: 22px;
-  height: 11px;
-  border-bottom: 3px solid #b5543a;
-  border-radius: 0 0 14px 14px;
+/* the lamp-glow spill on the face still flickers */
+.lc-spill {
+  animation: lc-flicker 2.4s ease-in-out infinite;
 }
 
 /* ---- desk, laptop, props ---- */
@@ -1389,7 +1253,7 @@ table {
   position: absolute;
 }
 .lc-lid {
-  --c: #d4d4d4;
+  --c: #e3d6b8;
   left: 96px;
   top: 150px;
   width: 88px;
@@ -1415,7 +1279,7 @@ table {
   animation: lc-flicker 2.4s ease-in-out infinite;
 }
 .lc-base {
-  --c: #9a9a9a;
+  --c: #a8977a;
   left: 86px;
   top: 186px;
   width: 108px;
@@ -1430,7 +1294,7 @@ table {
   height: 58px;
 }
 .lc-mug {
-  --c: #fafafa;
+  --c: #f6ecd4;
   left: 2px;
   top: 30px;
   width: 26px;
@@ -1444,7 +1308,7 @@ table {
   top: 7px;
   width: 11px;
   height: 13px;
-  border: 3px solid #fafafa;
+  border: 3px solid #f6ecd4;
   border-left: 0;
   border-radius: 0 8px 8px 0;
 }
@@ -1487,20 +1351,20 @@ table {
   left: 32px;
   top: 134px;
   height: 36px;
-  background: #8a8a8a;
+  background: #6f6250;
   transform: rotate(-20deg);
 }
 .lc-leaf-b {
   left: 44px;
   top: 122px;
   height: 46px;
-  background: #e5e5e5;
+  background: #e8ddc0;
 }
 .lc-leaf-c {
   left: 56px;
   top: 136px;
   height: 34px;
-  background: #8a8a8a;
+  background: #6f6250;
   transform: rotate(20deg);
 }
 
@@ -1596,6 +1460,321 @@ table {
 }
 
 /* =========================================================================
+   Papercraft print — the whole loading frame treated as a paper collage:
+   warm wash, paper fibers & flecks, warm grade. The frame drifts gently,
+   like a sheet held in one hand. All animation is transform/opacity and
+   steps() so it stays on the compositor while the 3D room compiles.
+   ========================================================================= */
+
+.load-root {
+  animation: load-weave 5.4s steps(1, end) infinite;
+  will-change: transform;
+}
+/* 1 · warm paper wash: lifts the blacks and warms the whites of everything */
+.load-root::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 65;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(214, 160, 92, 0.10) 0%,
+      rgba(150, 106, 58, 0.06) 34%,
+      rgba(96, 66, 34, 0.05) 62%,
+      rgba(18, 12, 6, 0.22) 100%
+    );
+  animation: load-flicker 2.7s steps(1, end) infinite;
+}
+/* 2 · paper fibers, flecks and a soft torn-strip shadow line */
+.load-root::after {
+  content: "";
+  position: absolute;
+  inset: -12% 0;
+  z-index: 66;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.88 0 0 0 0 0.82 0 0 0 0 0.68 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='500'%3E%3Cg fill='%23f4e6c4'%3E%3Crect x='61' y='97' width='2.5' height='2.5'/%3E%3Crect x='146' y='311' width='1.5' height='1.5' opacity='.8'/%3E%3Crect x='330' y='66' width='2' height='2' opacity='.7'/%3E%3Crect x='402' y='428' width='3' height='3' opacity='.55'/%3E%3Crect x='521' y='180' width='1.5' height='1.5' opacity='.9'/%3E%3Crect x='589' y='361' width='2.5' height='2.5' opacity='.6'/%3E%3Crect x='232' y='217' width='1' height='1' opacity='.9'/%3E%3Crect x='647' y='84' width='1.5' height='1.5' opacity='.75'/%3E%3Crect x='88' y='404' width='2' height='2' opacity='.65'/%3E%3Ccircle cx='459' cy='120' r='1.1'/%3E%3Ccircle cx='180' cy='150' r='.9' opacity='.8'/%3E%3Ccircle cx='560' cy='290' r='1.2' opacity='.7'/%3E%3C/g%3E%3Cg fill='%232b1d10' opacity='.5'%3E%3Crect x='110' y='230' width='2.5' height='2'/%3E%3Crect x='384' y='330' width='2' height='2.5'/%3E%3Crect x='610' y='470' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 240px 240px, 700px 500px;
+  background-position: 0 0, 12% 18%;
+  background-repeat: repeat, no-repeat;
+  mix-blend-mode: overlay;
+  opacity: 0.3;
+  animation: load-grain 0.9s steps(6) infinite;
+}
+/* 3 · the grade itself: warm paper tone over the frame, soft vignette —
+    the old sepia + contrast stays, scanlines go (this is paper, not CRT) */
+.load-film {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  backdrop-filter: sepia(0.32) saturate(0.94) contrast(0.9) brightness(1.05) hue-rotate(-5deg);
+  background: radial-gradient(ellipse at 50% 44%, transparent 55%, rgba(46, 28, 10, 0.38));
+}
+/* no backdrop-filter → fake the grade with a warm veil */
+@supports not (backdrop-filter: sepia(0.32)) {
+  .load-film {
+    background:
+      linear-gradient(180deg, rgba(226, 178, 106, 0.13), rgba(150, 106, 58, 0.08) 40%, rgba(16, 10, 4, 0.28) 100%),
+      radial-gradient(ellipse at 50% 44%, transparent 55%, rgba(46, 28, 10, 0.38));
+  }
+}
+
+/* the title, handwritten on a scrap: marker ink + wobbly underline */
+.load-title {
+  letter-spacing: 0.01em;
+  position: relative;
+  padding-bottom: 10px;
+}
+/* the hand-drawn swash under the name */
+.load-title::after {
+  content: "";
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: 0;
+  height: 7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='7' viewBox='0 0 160 7'%3E%3Cpath d='M2 4.5 C 22 1.5, 40 6, 62 3.8 C 84 1.6, 104 6.2, 128 3.4 C 140 2, 150 4, 158 3' fill='none' stroke='%23e0a35c' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E")
+    repeat-x left center / 160px 7px;
+  opacity: 0.85;
+}
+.load-night .load-title {
+  color: #f6ecd2;
+  text-shadow:
+    0 1px 0 rgba(52, 34, 14, 0.9),
+    0 2px 6px rgba(20, 12, 4, 0.55);
+}
+.load-day .load-title {
+  color: #2c2114;
+  text-shadow: 0 1px 0 rgba(255, 246, 224, 0.7);
+}
+.load-day .load-title::after {
+  filter: hue-rotate(-8deg) saturate(1.1);
+}
+
+/* --- papercraft bits shared by the loader pieces --- */
+
+/* washi tape: soft translucent strip with Z-style torn ends */
+.load-tape {
+  clip-path: polygon(4% 12%, 96% 0%, 100% 84%, 0% 100%);
+  box-shadow: 0 1px 2px rgba(20, 12, 4, 0.25);
+}
+
+/* sticker: a die-cut print slapped onto the paper — white cut edge,
+   peeled-up corner shadow, sits slightly above the sheet */
+.sticker::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 15px;
+  background: #f7f2e4;
+  box-shadow:
+    0 2px 4px rgba(30, 18, 6, 0.35),
+    0 5px 10px -4px rgba(30, 18, 6, 0.3);
+}
+.sticker img {
+  position: relative;
+  display: block;
+}
+
+/* the BIG stamp on the ID card: die-cut, oversized. It occupies real space at
+   the end of the mobile column (so it can never cover the ink above), and a
+   transform shifts the paint down-left, hanging over the card's corner */
+.sticker-print {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 138px;
+  aspect-ratio: 1;
+  /* paint outside the layout box, over the card's bottom-left corner */
+  transform: translate(-46px, 46px) rotate(-7deg);
+}
+/* the white cut edge + the shadow it casts on the page */
+.sticker-print::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 26%;
+  background: #f7f2e4;
+  box-shadow:
+    0 1px 0 rgba(255, 250, 235, 0.8),
+    0 10px 16px -6px rgba(50, 28, 8, 0.45),
+    0 22px 34px -14px rgba(50, 28, 8, 0.4);
+}
+.sticker-print img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 20%;
+  filter: saturate(1.05) contrast(1.02);
+}
+/* plastic sheen across the cut edge */
+.sticker-print::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 20%;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.08) 34%, transparent 55%);
+  pointer-events: none;
+}
+
+/* sticker-flat: the die-cut sticker drawn as a plain 2D layer, outside the
+   3D face stack — no compositor clipping, full freedom to overhang */
+.sticker-flat {
+  position: relative;
+  display: block;
+}
+.sticker-flat::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 26%;
+  background: #f7f2e4;
+  box-shadow:
+    0 1px 0 rgba(255, 250, 235, 0.8),
+    0 10px 16px -6px rgba(50, 28, 8, 0.45),
+    0 22px 34px -14px rgba(50, 28, 8, 0.4);
+}
+.sticker-flat img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 20%;
+  filter: saturate(1.05) contrast(1.02);
+}
+.sticker-flat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 20%;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.08) 34%, transparent 55%);
+  pointer-events: none;
+}
+
+/* the BIG stamp on the ID card: same die-cut construction, oversized, and
+   allowed to hang over the paper edge like a sticker pressed on carelessly */
+.sticker-xl {
+  position: absolute;
+  aspect-ratio: 1;
+  pointer-events: none;
+  z-index: 5;
+}
+/* the white cut edge + the shadow it casts on the page */
+.sticker-xl::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 26%;
+  background: #f7f2e4;
+  box-shadow:
+    0 1px 0 rgba(255, 250, 235, 0.8),
+    0 10px 16px -6px rgba(50, 28, 8, 0.45),
+    0 22px 34px -14px rgba(50, 28, 8, 0.4);
+}
+/* the avatar print itself, clipped to the die-cut */
+.sticker-xl img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 20%;
+  /* slight ink-warmth so the print sits on the paper, not above reality */
+  filter: saturate(1.05) contrast(1.02);
+}
+/* a small glare across the cut edge: the sticker's plastic sheen */
+.sticker-xl::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 20%;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.08) 34%, transparent 55%);
+  pointer-events: none;
+}
+
+/* paper scrap: deckle-cut edge, slight print rotation, soft drop shadow */
+.load-scrap,
+.door-card {
+  border-radius: 3px 7px 4px 8px / 7px 3px 8px 4px;
+  box-shadow:
+    0 1px 0 rgba(255, 246, 220, 0.14),
+    0 2px 5px rgba(18, 10, 2, 0.4);
+}
+
+.lc-chip.load-scrap {
+  background: rgba(24, 17, 8, 0.86);
+  border: 0;
+  padding: 4px 10px 5px;
+  transform: rotate(var(--rot, 0deg));
+  font-size: 13px;
+}
+@keyframes lc-chip {
+  0%   { opacity: 0; transform: translate(0, 14px) scale(0.85) rotate(var(--rot, 0deg)); }
+  20%  { opacity: 1; }
+  70%  { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(var(--dx, 0px), -26px) scale(1) rotate(var(--rot, 0deg)); }
+}
+
+.paper-rough {
+  filter: url(#paper-rough);
+}
+
+/* the two swinging doors: paper cards with a slightly curled deckle edge */
+.door-card {
+  border: 0;
+}
+.door-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(255, 246, 220, 0.10), transparent 6%),
+    linear-gradient(270deg, rgba(32, 20, 8, 0.22), transparent 4%);
+}
+
+@keyframes load-weave {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  12%      { transform: translate3d(0.4px, -0.25px, 0); }
+  24%      { transform: translate3d(-0.3px, 0.2px, 0); }
+  36%      { transform: translate3d(0.25px, 0.35px, 0); }
+  50%      { transform: translate3d(-0.35px, -0.15px, 0); }
+  64%      { transform: translate3d(0.15px, -0.35px, 0); }
+  78%      { transform: translate3d(-0.25px, 0.3px, 0); }
+  90%      { transform: translate3d(0.3px, 0.1px, 0); }
+}
+@keyframes load-flicker {
+  0%, 100% { opacity: 1; }
+  41%      { opacity: 0.86; }
+  42%      { opacity: 1; }
+  73%      { opacity: 0.92; }
+  74%      { opacity: 1; }
+}
+@keyframes load-grain {
+  0%   { transform: translate3d(0, 0, 0); }
+  16%  { transform: translate3d(-3%, 2%, 0); }
+  33%  { transform: translate3d(2%, -3%, 0); }
+  50%  { transform: translate3d(-2%, -1%, 0); }
+  66%  { transform: translate3d(3%, 1%, 0); }
+  83%  { transform: translate3d(-1%, 2%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .load-root,
+  .load-root::before,
+  .load-root::after {
+    animation: none;
+  }
+}
+
+/* =========================================================================
    Loading backdrop: low-poly city behind the loader. Transform/opacity only.
    ========================================================================= */
 
@@ -1618,7 +1797,7 @@ table {
   top: 8%;
   width: 60vmax;
   height: 60vmax;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.07), transparent);
+  background: radial-gradient(closest-side, rgba(246, 222, 178, 0.09), transparent);
   animation: lb-drift-a 22s ease-in-out infinite;
 }
 .lb-glow-b {
@@ -1680,19 +1859,24 @@ table {
   will-change: transform;
 }
 .lb-orb-glow {
-  inset: -70px;
+  inset: -110px;
   position: absolute;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.22), transparent);
+  /* halation: an old print blooms light into a warm halo */
+  background:
+    radial-gradient(closest-side, rgba(255, 214, 150, 0.16), rgba(255, 190, 110, 0.06) 55%, transparent);
+  filter: blur(2px);
 }
 .lb-orb-body {
   position: absolute;
   inset: 0;
-  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+  /* hand-cut paper octagon: slightly irregular corners */
+  clip-path: polygon(31% 2%, 68% 0%, 98% 28%, 100% 66%, 72% 98%, 34% 100%, 3% 72%, 0% 32%);
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0 30%, transparent 30% 100%),
-    linear-gradient(315deg, rgba(0, 0, 0, 0.3) 0 38%, transparent 38% 100%),
-    #fafafa;
+    linear-gradient(135deg, rgba(255, 246, 224, 0.6) 0 30%, transparent 30% 100%),
+    linear-gradient(315deg, rgba(58, 40, 18, 0.32) 0 38%, transparent 38% 100%),
+    #f2e4c2;
+  filter: drop-shadow(0 4px 3px rgba(20, 12, 4, 0.35));
 }
 .lb-day .lb-orb-glow {
   background: radial-gradient(closest-side, rgba(255, 220, 150, 0.7), transparent);
@@ -1831,6 +2015,13 @@ table {
   letter-spacing: 0.08em;
   color: #6b4a2a;
 }
+/* the same pen, but the ink color follows the paper it lands on:
+   kraft takes walnut, cream takes the default dark ink */
+.glass .font-hand {
+  text-shadow:
+    -0.6px 0 0 rgba(235, 20, 40, 0.14),
+    0.6px 0 0 rgba(0, 150, 170, 0.14);
+}
 .font-marker {
   font-family: var(--font-marker), "Permanent Marker", "Kalam", cursive;
   font-weight: 400;
@@ -1841,6 +2032,26 @@ table {
     0.9px 0 0 rgba(0, 150, 170, 0.22);
 }
 
+/* the ID card sheet: landscape on screens ≥641px, a taller portrait sheet on
+   phones so both pages read at comfortable size (the faces reflow in JSX) */
+.nb-idcard {
+  width: min(360px, 88vw);
+  height: min(480px, 60svh);
+}
+@media (min-width: 641px) {
+  .nb-idcard {
+    width: min(640px, 92vw);
+    height: min(360px, calc(92vw * 9 / 16));
+  }
+}
+
+/* the red margin line hugs the binding; pull it in on the portrait sheet */
+@media (max-width: 640px) {
+  .nb-margin {
+    left: 30px;
+  }
+}
+
 .nb-page {
   position: relative;
   width: 100%;
@@ -1848,6 +2059,19 @@ table {
   overflow: hidden;
   border-radius: 6px;
   color: #2a1f14;
+}
+/* the ID card sheet may let stickers overhang its edges — but the paper
+   texture itself still stays inside its rounded bounds via the ::before
+   fill below, so only free-hanging children (the stamp) can escape */
+.nb-page:has(> .nb-front),
+.nb-page:has(> .nb-back) {
+  overflow: visible;
+}
+.nb-page:has(> .nb-front)::before,
+.nb-page:has(> .nb-back)::before {
+  border-radius: 6px;
+}
+.nb-page {
   /* warm cream, lit from the upper-left, scuffed at the bottom */
   background:
     radial-gradient(120% 90% at 30% 10%, #fff2b3 0%, #f6e089 40%, #e9ca68 85%, #b89a4e 100%);
