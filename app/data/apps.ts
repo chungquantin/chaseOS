@@ -34,7 +34,7 @@ export const BUILT_APPS: BuiltApp[] = [
   {
     id: "liquid-inference",
     status: "Live",
-    name: "Liquid Inference",
+    name: "Architect Inference",
     kind: "AI gateway",
     tagline: "Providers compete on price for every AI request; you pay the lowest offer that meets your rules.",
     about:
@@ -117,8 +117,8 @@ export const BUILT_APPS: BuiltApp[] = [
     host: "liquidinference.ai",
     screenshot: "/apps/liquid-pet.jpg",
     color: "#ffc27d",
-    tags: ["3D", "Voice", "Liquid Inference"],
-    from: "Made with Liquid Inference",
+    tags: ["3D", "Voice", "Architect Inference"],
+    from: "Made with Architect Inference",
     stats: [{ value: "$0.25", label: "max per session" }],
   },
   {
@@ -128,9 +128,9 @@ export const BUILT_APPS: BuiltApp[] = [
     kind: "Browser game",
     tagline: "The 1985 side-scroller, rebuilt to run in the browser.",
     about:
-      "A browser version of the classic platformer, built as a showcase for Liquid Inference's CLI and Projects. Every token it took is counted from the exchange's receipts.",
+      "A browser version of the classic platformer, built as a showcase for Architect Inference's CLI and Projects. Every token it took is counted from the exchange's receipts.",
     built: [
-      "Built with the Liquid Inference CLI and Projects",
+      "Built with the Architect Inference CLI and Projects",
       "Showcases how a whole project's spend is tracked",
     ],
     url: "https://inference.ai.exchange/showcase/mario-classic",
@@ -138,7 +138,7 @@ export const BUILT_APPS: BuiltApp[] = [
     screenshot: "/apps/mario-classic.jpg",
     color: "#c9852f",
     tags: ["Game", "Liquid CLI", "Projects"],
-    from: "Made with Liquid Inference",
+    from: "Made with Architect Inference",
     stats: [
       { value: "80M", label: "tokens" },
       { value: "$18.41", label: "spent" },
